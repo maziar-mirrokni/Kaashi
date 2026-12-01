@@ -1,6 +1,18 @@
 // Code shared by the Kaashi server and web app.
 
 export {
+  type DataRecord,
+  type FieldValue,
+  type RecordValues,
+  SYSTEM_FIELD_NAMES,
+} from './records/record.js';
+export {
+  isCalendarDate,
+  type RecordValidationResult,
+  validateRecord,
+} from './records/validate.js';
+
+export {
   FIELD_TYPES,
   type FieldSchema,
   type FieldType,

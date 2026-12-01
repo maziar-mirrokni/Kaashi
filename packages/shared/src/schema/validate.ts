@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { describeValue, isJsonObject, unknownPropertiesMessage } from '../messages.js';
 import {
   FIELD_TYPES,
   FORMAT_VERSION,
@@ -24,33 +25,12 @@ type PathSegment = string | number;
 
 // --- Messages --------------------------------------------------------------
 
-function describe(value: unknown): string {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'an array';
-  switch (typeof value) {
-    case 'string':
-      return `the string ${JSON.stringify(value)}`;
-    case 'number':
-      return `the number ${value}`;
-    case 'boolean':
-      return `${value}`;
-    case 'object':
-      return 'an object';
-    default:
-      return typeof value;
-  }
-}
-
 /** Error message for a missing value or a value of the wrong JSON type. */
 function typeError(expected: string) {
   return (issue: { input?: unknown }) =>
     issue.input === undefined
       ? 'is required'
-      : `expected ${expected}, got ${describe(issue.input)}`;
-}
-
-function quoteList(values: readonly string[]): string {
-  return values.map((value) => `"${value}"`).join(', ');
+      : `expected ${expected}, got ${describeValue(issue.input)}`;
 }
 
 /** Error message for a non-object value or for properties the format does not define. */
@@ -58,8 +38,7 @@ function objectError(expected: string) {
   const fallback = typeError(expected);
   return (issue: { code?: string; input?: unknown; keys?: string[] }) => {
     if (issue.code === 'unrecognized_keys' && issue.keys) {
-      const noun = issue.keys.length === 1 ? 'property' : 'properties';
-      return `unknown ${noun} ${quoteList(issue.keys)}`;
+      return unknownPropertiesMessage(issue.keys);
     }
     return fallback(issue);
   };
@@ -114,20 +93,16 @@ const objectSchema = z.strictObject(
 
 // --- Rules across fields ---------------------------------------------------
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** Duplicate and reserved field names. Runs even when other parts are invalid. */
 function checkFieldNames(data: unknown): { path: PathSegment[]; message: string }[] {
-  if (!isRecord(data) || !Array.isArray(data.fields)) return [];
+  if (!isJsonObject(data) || !Array.isArray(data.fields)) return [];
 
   const issues: { path: PathSegment[]; message: string }[] = [];
   const firstIndexByName = new Map<string, number>();
   const reserved: readonly string[] = RESERVED_FIELD_NAMES;
 
   data.fields.forEach((field: unknown, index) => {
-    if (!isRecord(field) || typeof field.name !== 'string') return;
+    if (!isJsonObject(field) || typeof field.name !== 'string') return;
     const name = field.name;
     const path = ['fields', index, 'name'];
 
