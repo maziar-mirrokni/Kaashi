@@ -1,13 +1,24 @@
 // Server configuration, read from environment variables.
 // Every variable is documented in .env.example at the repo root.
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 export interface ServerConfig {
   host: string;
   port: number;
   logLevel: string;
+  /** Absolute path of the folder holding the object schemas. */
+  schemaDir: string;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
+
+// The repo root: three levels up from src/ in development and dist/ in production.
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+/** The repo-root schemas/ folder. */
+export const DEFAULT_SCHEMA_DIR = path.join(REPO_ROOT, 'schemas');
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const host = env.HOST?.trim() || '127.0.0.1';
@@ -23,5 +34,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     throw new Error(`Invalid LOG_LEVEL "${logLevel}": expected one of ${LOG_LEVELS.join(', ')}.`);
   }
 
-  return { host, port, logLevel };
+  // A relative SCHEMA_DIR is resolved against the repo root, like the .env file,
+  // whichever folder the server is started from.
+  const rawSchemaDir = env.SCHEMA_DIR?.trim();
+  const schemaDir = rawSchemaDir ? path.resolve(REPO_ROOT, rawSchemaDir) : DEFAULT_SCHEMA_DIR;
+
+  return { host, port, logLevel, schemaDir };
 }

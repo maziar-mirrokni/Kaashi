@@ -1,9 +1,23 @@
+import type { ObjectSchema } from '@kaashi/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { registerProblemHandlers } from './problems.js';
+import { registerRecordRoutes } from './records/routes.js';
+import { MemoryRecordStore, type RecordStore } from './records/store.js';
+
+export interface AppOptions extends FastifyServerOptions {
+  /** Object schemas by object name; the record API serves these objects. */
+  schemas?: ReadonlyMap<string, ObjectSchema>;
+  /** Where records are kept. Defaults to an empty in-memory store. */
+  store?: RecordStore;
+}
 
 // Builds the Fastify application without starting it, so tests can call it
 // with `app.inject()` and no network port.
-export function buildApp(options: FastifyServerOptions = {}): FastifyInstance {
-  const app = Fastify(options);
+export function buildApp(options: AppOptions = {}): FastifyInstance {
+  const { schemas = new Map(), store = new MemoryRecordStore(), ...fastifyOptions } = options;
+  const app = Fastify(fastifyOptions);
+
+  registerProblemHandlers(app);
 
   app.get(
     '/api/health',
@@ -20,6 +34,8 @@ export function buildApp(options: FastifyServerOptions = {}): FastifyInstance {
     },
     async () => ({ status: 'ok' as const }),
   );
+
+  registerRecordRoutes(app, { schemas, store });
 
   return app;
 }
