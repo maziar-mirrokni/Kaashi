@@ -60,8 +60,8 @@ This is the example schema in [`schemas/vendor.json`](../schemas/vendor.json).
 | `boolean` | `true` or `false`. |
 | `date` | A calendar date. |
 
-How values of each type are validated and stored is defined by the API
-(V1-04) and the database (V1-05). Later versions add more types, such as
+The values each type accepts in a record are defined in the
+[record API](api.md#sending-a-record). Later versions add more types, such as
 `status`, `reference` and `calculated`, and type-specific options such as
 minimum and maximum values.
 
@@ -78,6 +78,11 @@ Some databases and file systems ignore case and would treat them as the same.
 
 The field names `id`, `created_at` and `updated_at` are **reserved**: the
 platform adds these fields to every object itself.
+
+Names starting with an underscore (`_`) are also reserved for the platform.
+The rules above already keep them out of schemas. System fields added in
+future versions, such as a workflow status, will use them, so they can never
+clash with a field that a schema defines.
 
 ## Labels
 
@@ -115,3 +120,6 @@ optional properties, keep version 1.
   the browser.
 - [`apps/server/src/schema/loader.ts`](../apps/server/src/schema/loader.ts):
   `loadObjectSchema()`, which reads a schema file and validates it.
+- [`apps/server/src/schema/directory.ts`](../apps/server/src/schema/directory.ts):
+  `loadSchemaDirectory()`, which loads every schema in the `schemas/` folder
+  when the server starts. The server does not start if any schema is invalid.

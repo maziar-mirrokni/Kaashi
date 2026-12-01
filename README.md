@@ -13,10 +13,12 @@ workflow from Draft to Received.
 
 ## Status
 
-Early development. The project skeleton runs: a backend with a health check
-and a placeholder web page. The [object schema format](docs/schema-format.md)
-is defined and can be loaded and validated; generating the API from it comes
-next.
+Early development. Objects are defined in the
+[object schema format](docs/schema-format.md), and the backend generates a
+[REST API](docs/api.md) for every object in `schemas/`: create, list, read,
+replace and delete records, with validation against the schema. Records are
+kept in memory for now and are lost when the server stops. The web app is
+still a placeholder page.
 
 Progress is tracked story by story in [BACKLOG.md](BACKLOG.md):
 
@@ -39,7 +41,18 @@ npm run dev
 
 Then open <http://localhost:5173>. The page shows "API status: Connected"
 when the backend is running. The API itself listens on
-<http://127.0.0.1:3000>; try <http://127.0.0.1:3000/api/health>.
+<http://127.0.0.1:3000>; try <http://127.0.0.1:3000/api/health>, or list
+vendors at <http://127.0.0.1:3000/api/data/vendor> (empty until you create
+one). To create a vendor:
+
+```sh
+curl -X POST http://127.0.0.1:3000/api/data/vendor \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Acme Supplies", "is_active": true}'
+```
+
+The server loads every schema in `schemas/` when it starts, and does not start
+if any schema is invalid.
 
 Configuration is optional. To change the defaults, copy `.env.example` to
 `.env` and edit it.
@@ -62,9 +75,10 @@ A one-command run that needs no local Node install is planned (V1-06).
 |---|---|
 | `apps/server` | Backend API (Fastify, TypeScript) |
 | `apps/web` | Web app (React, Vite, TypeScript) |
-| `packages/shared` | Code shared by the backend and the web app: the schema format and its validation |
+| `packages/shared` | Code shared by the backend and the web app: the schema format, record types and validation |
 | `schemas` | Object schemas, one JSON file per object |
 | `docs/schema-format.md` | Specification of the object schema format |
+| `docs/api.md` | Reference for the generated record API |
 | `docs/adr` | Architecture decision records |
 
 ## Live demo

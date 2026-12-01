@@ -30,3 +30,14 @@ supersedes the old one.
 | [0021](0021-compile-shared-package-with-source-condition.md) | Compile the shared package, and use its source in development | Accepted | V1-03 |
 | [0022](0022-report-every-schema-problem.md) | Report every schema problem at once, with its location | Accepted | V1-03 |
 | [0023](0023-document-the-schema-format.md) | Document the schema format in a spec file, and defer a published JSON Schema | Accepted | V1-03 |
+| [0024](0024-load-all-schemas-at-startup-and-fail-fast.md) | Load every schema at startup and refuse to start if any is invalid | Accepted | V1-04 |
+| [0025](0025-record-api-urls-under-api-data.md) | Serve records under /api/data/{object} | Accepted | V1-04 |
+| [0026](0026-one-set-of-routes-for-all-objects.md) | Serve every object from one set of routes that looks up the schema per request | Accepted | V1-04 |
+| [0027](0027-flat-record-shape-and-list-envelope.md) | Return flat records with every field, and lists in an items envelope | Accepted | V1-04 |
+| [0028](0028-reserve-underscore-prefix-for-system-fields.md) | Reserve names starting with an underscore for future system fields | Accepted | V1-04 |
+| [0029](0029-uuid-v7-ids-and-iso-timestamps.md) | Identify records with UUID v7 and timestamp them in ISO 8601 UTC | Accepted | V1-04 |
+| [0030](0030-use-uuid-package-for-v7-ids.md) | Generate UUID v7 ids with the uuid package | Accepted | V1-04 |
+| [0031](0031-record-request-body-rules.md) | Rules for record values in create and replace requests | Accepted | V1-04 |
+| [0032](0032-shared-record-validator.md) | Validate records with a shared validator instead of Fastify's JSON Schema validation | Accepted | V1-04 |
+| [0033](0033-errors-as-rfc-9457-problem-details.md) | Return errors as RFC 9457 problem details | Accepted | V1-04 |
+| [0034](0034-record-store-interface.md) | Keep records behind a RecordStore interface, in memory for now | Accepted | V1-04 |

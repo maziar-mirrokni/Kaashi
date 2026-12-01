@@ -71,17 +71,20 @@ generated from a schema, not hand-coded per-object.
   the shared package and loaded by the server; ADRs 0016–0023 recorded.
 
 ### V1-04: Dynamic API generator (in-memory)
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-11-30
 - **Size:** M
 - **Depends on:** V1-03
 - **Description:** Given a loaded schema, auto-generate CRUD REST endpoints
   backed by an in-memory store.
 - **Acceptance criteria:**
-  - [ ] POST/GET/PUT/DELETE work for the hardcoded object via HTTP requests
-  - [ ] Endpoints are generated from the schema, not hand-written per object
-  - [ ] Automated tests cover each endpoint, including validation errors
-- **Notes:**
+  - [x] POST/GET/PUT/DELETE work for the hardcoded object via HTTP requests
+  - [x] Endpoints are generated from the schema, not hand-written per object
+  - [x] Automated tests cover each endpoint, including validation errors
+- **Notes:** Every object in `schemas/` gets CRUD endpoints under
+  `/api/data/{object}` from one set of routes, validated by a shared
+  `validateRecord`, with UUID v7 ids and RFC 9457 errors; documented in
+  `docs/api.md`; ADRs 0024–0034 recorded.
 
 ### V1-05: Real persistence (database)
 - **Status:** [ ]
@@ -526,9 +529,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-30_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 3 | 18 | 1 S · 12 M · 5 L |
+| V1 | 21 | 4 | 17 | 1 S · 11 M · 5 L |
 | V2 | 13 | 0 | 13 | 1 S · 8 M · 4 L |
