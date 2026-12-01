@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import {
+  isCalendarDate,
+  type ObjectSchema,
+  type SchemaIssue,
+  validateObjectSchema,
+  validateRecord,
+} from '../src/index.js';
+
+function schemaOf(data: unknown): ObjectSchema {
+  const result = validateObjectSchema(data);
+  if (!result.ok) throw new Error('invalid test schema');
+  return result.schema;
+}
+
+const vendor = schemaOf({
+  formatVersion: 1,
+  name: 'vendor',
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'contact_email', type: 'text' },
+    { name: 'rating', type: 'number' },
+    { name: 'is_active', type: 'boolean', required: true },
+    { name: 'since', type: 'date' },
+  ],
+});
+
+function issuesOf(body: unknown, schema: ObjectSchema = vendor): SchemaIssue[] {
+  const result = validateRecord(schema, body);
+  if (result.ok) throw new Error('expected the record to be invalid');
+  return result.issues;
+}
+
+describe('validateRecord: valid records', () => {
+  it('returns every field in schema order, with missing optional fields as null', () => {
+    const result = validateRecord(vendor, { is_active: true, name: 'Acme' });
+
+    expect(result).toEqual({
+      ok: true,
+      values: { name: 'Acme', contact_email: null, rating: null, is_active: true, since: null },
+    });
+    expect(result.ok && Object.keys(result.values)).toEqual([
+      'name',
+      'contact_email',
+      'rating',
+      'is_active',
+      'since',
+    ]);
+  });
+
+  it('accepts a value of every type and keeps values as sent', () => {
+    const values = {
+      name: '  Acme  ',
+      contact_email: 'sales@acme.example',
+      rating: -4.5,
+      is_active: false,
+      since: '2024-02-29',
+    };
+
+    expect(validateRecord(vendor, values)).toEqual({ ok: true, values });
+  });
+
+  it('accepts null for optional fields and an empty string for optional text', () => {
+    const result = validateRecord(vendor, {
+      name: 'Acme',
+      is_active: true,
+      contact_email: '',
+      rating: null,
+    });
+
+    expect(result.ok && result.values).toMatchObject({ contact_email: '', rating: null });
+  });
+
+  it('ignores system fields in the body', () => {
+    const result = validateRecord(vendor, {
+      id: 'anything',
+      created_at: 'x',
+      updated_at: 42,
+      name: 'Acme',
+      is_active: true,
+    });
+
+    expect(result.ok && result.values).not.toHaveProperty('id');
+    expect(result.ok && result.values).not.toHaveProperty('created_at');
+  });
+});
+
+describe('validateRecord: invalid records', () => {
+  it.each([
+    [null, 'null'],
+    [[1], 'an array'],
+    ['Acme', 'the string "Acme"'],
+    [undefined, 'nothing'],
+  ])('rejects the body %j', (body, description) => {
+    expect(issuesOf(body)).toEqual([
+      { path: '', message: `expected a JSON object, got ${description}` },
+    ]);
+  });
+
+  it('reports missing and null required fields', () => {
+    expect(issuesOf({ name: null })).toEqual([
+      { path: 'name', message: 'is required' },
+      { path: 'is_active', message: 'is required' },
+    ]);
+  });
+
+  it('rejects blank required text', () => {
+    expect(issuesOf({ name: '   ', is_active: true })).toEqual([
+      { path: 'name', message: 'must not be empty' },
+    ]);
+  });
+
+  it('rejects values of the wrong type', () => {
+    expect(issuesOf({ name: 42, rating: '4.5', is_active: 'yes', since: 20240101 })).toEqual([
+      { path: 'name', message: 'expected a string, got the number 42' },
+      { path: 'rating', message: 'expected a number, got the string "4.5"' },
+      { path: 'is_active', message: 'expected true or false, got the string "yes"' },
+      { path: 'since', message: 'expected a date as YYYY-MM-DD, got the number 20240101' },
+    ]);
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '2025-02-29', '2026-1-5', '2026-01-05T00:00:00Z', ''])(
+    'rejects the date %j',
+    (since) => {
+      expect(issuesOf({ name: 'Acme', is_active: true, since })).toEqual([
+        {
+          path: 'since',
+          message: `expected a date as YYYY-MM-DD, got the string ${JSON.stringify(since)}`,
+        },
+      ]);
+    },
+  );
+
+  it('rejects unknown properties', () => {
+    expect(issuesOf({ name: 'Acme', is_active: true, nmae: 'x', notes: 'y' })).toEqual([
+      { path: '', message: 'unknown properties "nmae", "notes"' },
+    ]);
+  });
+
+  it('reports every problem at once', () => {
+    expect(issuesOf({ extra: 1, rating: true }).map((issue) => issue.path)).toEqual([
+      '',
+      'name',
+      'rating',
+      'is_active',
+    ]);
+  });
+});
+
+describe('isCalendarDate', () => {
+  it.each(['2024-02-29', '2026-12-31', '0001-01-01', '0099-06-15'])('accepts %s', (value) => {
+    expect(isCalendarDate(value)).toBe(true);
+  });
+
+  it.each(['2023-02-29', '2026-04-31', '2026-00-10', '2026-01-00', '26-01-01'])(
+    'rejects %s',
+    (value) => {
+      expect(isCalendarDate(value)).toBe(false);
+    },
+  );
+});

@@ -98,7 +98,9 @@ only through squash-merged pull requests with a passing **CI** check. Run
 Layout: `apps/server` (Fastify API), `apps/web` (React and Vite),
 `packages/shared` (code shared by both), `schemas` (object schemas, one JSON
 file per object), `docs/schema-format.md` (the schema format spec; keep it in
-sync with `packages/shared/src/schema/`), `docs/adr` (decision records).
+sync with `packages/shared/src/schema/`), `docs/api.md` (the record API
+reference; keep it in sync with `apps/server/src/records/` and
+`packages/shared/src/records/`), `docs/adr` (decision records).
 Configuration comes from environment variables, optionally in a repo-root
 `.env`; see `.env.example`.
 

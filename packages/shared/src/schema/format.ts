@@ -18,7 +18,11 @@ export const NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
 /** Longest allowed name: PostgreSQL's identifier limit. */
 export const MAX_NAME_LENGTH = 63;
 
-/** Field names the platform adds to every object itself. */
+/**
+ * Field names the platform adds to every object itself. Names starting with an
+ * underscore are reserved for future system fields too; NAME_PATTERN already
+ * excludes them.
+ */
 export const RESERVED_FIELD_NAMES = ['id', 'created_at', 'updated_at'] as const;
 
 /** A field in a loaded schema, with defaults applied. */
