@@ -52,6 +52,26 @@ describe.each(testEngines)('the server on $name', (engine) => {
     return start(schemaDir);
   }
 
+  it('serves the web app only once it is built', async () => {
+    const webDir = await mkdtemp(path.join(tmpdir(), 'kaashi-web-'));
+    try {
+      server = await startServer(configFor(location), { listen: false, webDir });
+      expect((await server.app.inject({ method: 'GET', url: '/' })).statusCode).toBe(404);
+      await server.close();
+      server = undefined;
+
+      await writeFile(path.join(webDir, 'index.html'), '<!doctype html><title>Kaashi</title>');
+      server = await startServer(configFor(location), { listen: false, webDir });
+      const page = await server.app.inject({ method: 'GET', url: '/' });
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toContain('<title>Kaashi</title>');
+    } finally {
+      await server?.close();
+      server = undefined;
+      await rm(webDir, { recursive: true, force: true });
+    }
+  });
+
   it('creates a table for each object on startup', async () => {
     const { db } = await start();
 

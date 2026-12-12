@@ -1,0 +1,15 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+.vscode
+.claude
+.data
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+coverage
+*.log
+.env
+.env.*
+!.env.example
+CLAUDE.local.md

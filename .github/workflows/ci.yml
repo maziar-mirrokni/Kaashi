@@ -67,3 +67,30 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docker:
+    # Runs the app the way a user would, on a clean machine: one command, with
+    # its database. This name is a required status check on main.
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the app with Docker Compose
+        run: docker compose up --build --detach --wait --wait-timeout 180
+
+      - name: Smoke test
+        run: scripts/smoke-test.sh
+
+      - name: Show container logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop and remove the containers and data
+        if: always()
+        run: docker compose down --volumes

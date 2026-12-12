@@ -1,0 +1,45 @@
+# Runs Kaashi and its PostgreSQL database with one command:
+#
+#   docker compose up --build
+#
+# Then open http://localhost:3000. Data is kept in the db-data volume across
+# restarts; `docker compose down -v` deletes it. Settings are optional and can
+# be put in a .env file next to this one (see .env.example).
+
+name: kaashi
+
+services:
+  app:
+    build: .
+    image: kaashi:local
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://kaashi:${POSTGRES_PASSWORD:-kaashi-local-only}@db:5432/kaashi
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    # Same image as CI, pinned by digest.
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    environment:
+      POSTGRES_USER: kaashi
+      # A local-only default. Never use it for a deployment.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kaashi-local-only}
+      POSTGRES_DB: kaashi
+    # Not published to the host: only the app can reach the database.
+    volumes:
+      # PostgreSQL 18+ images keep their data in a versioned folder below this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaashi -d kaashi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@fastify/static": "^11.0.0",
     "@kaashi/shared": "*",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",

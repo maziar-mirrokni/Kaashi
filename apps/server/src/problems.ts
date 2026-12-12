@@ -3,7 +3,7 @@
 
 import { STATUS_CODES } from 'node:http';
 import type { SchemaIssue } from '@kaashi/shared';
-import type { FastifyError, FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 /** Base of Kaashi's problem type URIs. They identify problems and need not resolve. */
 const PROBLEM_BASE = 'https://kaashi.dev/problems/';
@@ -42,8 +42,20 @@ function httpProblem(status: number, detail?: string): Problem {
   return problem;
 }
 
-/** Sends every error, including Fastify's own (such as invalid JSON), as a problem. */
-export function registerProblemHandlers(app: FastifyInstance): void {
+/** Sends a 404 problem for a request that matches no route. */
+export function sendRouteNotFound(request: FastifyRequest, reply: FastifyReply): FastifyReply {
+  return sendProblem(reply, httpProblem(404, `No route for ${request.method} ${request.url}`));
+}
+
+/**
+ * Sends every error, including Fastify's own (such as invalid JSON), as a
+ * problem. Requests that match no route get a 404 problem, unless `notFound`
+ * handles them (the web app serves its pages this way).
+ */
+export function registerProblemHandlers(
+  app: FastifyInstance,
+  notFound: (request: FastifyRequest, reply: FastifyReply) => FastifyReply = sendRouteNotFound,
+): void {
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof ProblemError) {
       return sendProblem(reply, error.problem);
@@ -59,7 +71,5 @@ export function registerProblemHandlers(app: FastifyInstance): void {
     return sendProblem(reply, httpProblem(500));
   });
 
-  app.setNotFoundHandler((request, reply) =>
-    sendProblem(reply, httpProblem(404, `No route for ${request.method} ${request.url}`)),
-  );
+  app.setNotFoundHandler(notFound);
 }
