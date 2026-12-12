@@ -5,8 +5,8 @@ Kaashi generates a REST API for every object defined in `schemas/` (see the
 set of routes serves them all and checks each request against the object's
 schema.
 
-Records are kept in memory for now, so they are lost when the server stops.
-A database replaces the in-memory store in V1-05.
+Records are stored in PostgreSQL, one table per object; see
+[Database](database.md).
 
 ## Endpoints
 
@@ -107,7 +107,7 @@ not lead to a page.
 ## Implementation
 
 - [`apps/server/src/records/`](../apps/server/src/records/): the routes and
-  the record store.
+  the record stores (PostgreSQL, and an in-memory one used by tests).
 - [`apps/server/src/problems.ts`](../apps/server/src/problems.ts): the problem
   responses.
 - [`packages/shared/src/records/`](../packages/shared/src/records/): the

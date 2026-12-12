@@ -17,8 +17,8 @@ Early development. Objects are defined in the
 [object schema format](docs/schema-format.md), and the backend generates a
 [REST API](docs/api.md) for every object in `schemas/`: create, list, read,
 replace and delete records, with validation against the schema. Records are
-kept in memory for now and are lost when the server stops. The web app is
-still a placeholder page.
+stored in PostgreSQL, in a table per object that Kaashi creates itself. The
+web app is still a placeholder page.
 
 Progress is tracked story by story in [BACKLOG.md](BACKLOG.md):
 
@@ -52,7 +52,13 @@ curl -X POST http://127.0.0.1:3000/api/data/vendor \
 ```
 
 The server loads every schema in `schemas/` when it starts, and does not start
-if any schema is invalid.
+if any schema is invalid. It then creates or updates a database table for each
+object (see [Database](docs/database.md)).
+
+No database server is needed: without `DATABASE_URL`, Kaashi runs
+[PGlite](https://pglite.dev/), an in-process build of PostgreSQL, and keeps
+its data in the `.data` folder. Delete that folder to start again with an
+empty database. To use a PostgreSQL server instead, set `DATABASE_URL`.
 
 Configuration is optional. To change the defaults, copy `.env.example` to
 `.env` and edit it.
@@ -79,6 +85,7 @@ A one-command run that needs no local Node install is planned (V1-06).
 | `schemas` | Object schemas, one JSON file per object |
 | `docs/schema-format.md` | Specification of the object schema format |
 | `docs/api.md` | Reference for the generated record API |
+| `docs/database.md` | How records are stored, and how tables follow the schemas |
 | `docs/adr` | Architecture decision records |
 
 ## Live demo

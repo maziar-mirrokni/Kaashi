@@ -41,3 +41,9 @@ supersedes the old one.
 | [0032](0032-shared-record-validator.md) | Validate records with a shared validator instead of Fastify's JSON Schema validation | Accepted | V1-04 |
 | [0033](0033-errors-as-rfc-9457-problem-details.md) | Return errors as RFC 9457 problem details | Accepted | V1-04 |
 | [0034](0034-record-store-interface.md) | Keep records behind a RecordStore interface, in memory for now | Accepted | V1-04 |
+| [0035](0035-use-postgresql.md) | Use PostgreSQL as the database | Accepted | V1-05 |
+| [0036](0036-pglite-unless-database-url-is-set.md) | Run PGlite locally and in tests unless DATABASE_URL is set | Accepted | V1-05 |
+| [0037](0037-plain-sql-without-an-orm.md) | Access the database with plain parameterised SQL, without an ORM or query builder | Accepted | V1-05 |
+| [0038](0038-one-table-per-object-in-a-data-schema.md) | Store each object in its own table, in a Postgres schema named data | Accepted | V1-05 |
+| [0039](0039-enforce-required-fields-in-the-api-only.md) | Enforce required fields in the API only, with nullable columns | Accepted | V1-05 |
+| [0040](0040-update-tables-at-startup.md) | Create and extend tables at startup, never drop data, and refuse type changes | Accepted | V1-05 |
