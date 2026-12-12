@@ -33,7 +33,7 @@ image is the artifact V1-07 can deploy.
 ### Consequences
 
 * Good, because anyone with Docker can run Kaashi as it runs in production.
-* Good, because the same image is built and tested in CI (ADR-0046).
+* Good, because the same image is built and tested in CI (ADR-0045).
 * Bad, because Docker is a large tool to install for someone who only wants a
   look; the live demo (V1-07) covers that case.
 

@@ -47,8 +47,8 @@ supersedes the old one.
 | [0038](0038-one-table-per-object-in-a-data-schema.md) | Store each object in its own table, in a Postgres schema named data | Accepted | V1-05 |
 | [0039](0039-enforce-required-fields-in-the-api-only.md) | Enforce required fields in the API only, with nullable columns | Accepted | V1-05 |
 | [0040](0040-update-tables-at-startup.md) | Create and extend tables at startup, never drop data, and refuse type changes | Accepted | V1-05 |
-| [0042](0042-one-command-run-with-docker-compose.md) | Run Kaashi and its database with Docker Compose | Accepted | V1-06 |
-| [0043](0043-api-server-serves-the-web-app.md) | Serve the built web app from the API server | Accepted | V1-06 |
-| [0044](0044-multi-stage-node-image.md) | Build the app image in stages from the official Node 22 image | Accepted | V1-06 |
-| [0045](0045-compose-database-settings.md) | PostgreSQL in Compose: a named volume, no published port, and a local-only default password | Accepted | V1-06 |
-| [0046](0046-ci-runs-the-docker-stack.md) | Run the Docker stack and a smoke test in CI, as a required check | Accepted | V1-06 |
+| [0041](0041-one-command-run-with-docker-compose.md) | Run Kaashi and its database with Docker Compose | Accepted | V1-06 |
+| [0042](0042-api-server-serves-the-web-app.md) | Serve the built web app from the API server | Accepted | V1-06 |
+| [0043](0043-multi-stage-node-image.md) | Build the app image in stages from the official Node 22 image | Accepted | V1-06 |
+| [0044](0044-compose-database-settings.md) | PostgreSQL in Compose: a named volume, no published port, and a local-only default password | Accepted | V1-06 |
+| [0045](0045-ci-runs-the-docker-stack.md) | Run the Docker stack and a smoke test in CI, as a required check | Accepted | V1-06 |

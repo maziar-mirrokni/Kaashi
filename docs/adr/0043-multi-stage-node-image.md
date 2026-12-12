@@ -8,7 +8,7 @@ decision-makers: Project owner (Solution Architect)
 
 ## Context and Problem Statement
 
-The app needs a container image (ADR-0042). How is it built?
+The app needs a container image (ADR-0041). How is it built?
 
 ## Decision Drivers
 

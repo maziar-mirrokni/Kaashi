@@ -8,7 +8,7 @@ decision-makers: Project owner (Solution Architect)
 
 ## Context and Problem Statement
 
-The Compose setup (ADR-0042) runs PostgreSQL next to the app. How are its
+The Compose setup (ADR-0041) runs PostgreSQL next to the app. How are its
 data, network access and password configured, given that secrets must never
 be committed?
 

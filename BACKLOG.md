@@ -115,7 +115,7 @@ generated from a schema, not hand-coded per-object.
   - [x] README documents the command
 - **Notes:** `docker compose up --build` runs the app (which now also serves
   the built web app) and PostgreSQL; a required **Docker** CI job runs the
-  stack and a smoke test on every pull request. ADRs 0042–0046 recorded.
+  stack and a smoke test on every pull request. ADRs 0041–0045 recorded.
 
 ### V1-07: Continuous deployment
 - **Status:** [ ]
