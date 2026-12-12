@@ -30,6 +30,8 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.get(
     '/api/health',
     {
+      // Health checks run every few seconds (Docker, hosting); keep them out of the log.
+      logLevel: 'warn',
       schema: {
         response: {
           200: {
