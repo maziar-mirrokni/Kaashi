@@ -103,17 +103,19 @@ generated from a schema, not hand-coded per-object.
   Documented in `docs/database.md`; ADRs 0035–0040 recorded.
 
 ### V1-06: One-command local run
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-12-12
 - **Size:** S
 - **Depends on:** V1-05
 - **Description:** Package the app so it runs with one command on any machine,
   without installing the stack locally.
 - **Acceptance criteria:**
-  - [ ] The app, including its database, starts with a single command on a
+  - [x] The app, including its database, starts with a single command on a
     clean machine
-  - [ ] README documents the command
-- **Notes:**
+  - [x] README documents the command
+- **Notes:** `docker compose up --build` runs the app (which now also serves
+  the built web app) and PostgreSQL; a required **Docker** CI job runs the
+  stack and a smoke test on every pull request. ADRs 0042–0046 recorded.
 
 ### V1-07: Continuous deployment
 - **Status:** [ ]
@@ -532,9 +534,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 5 | 16 | 1 S · 10 M · 5 L |
+| V1 | 21 | 6 | 15 | 0 S · 10 M · 5 L |
 | V2 | 13 | 0 | 13 | 1 S · 8 M · 4 L |

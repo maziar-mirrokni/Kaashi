@@ -84,16 +84,21 @@ repo root. Requires Node 22.13 or later (see `.nvmrc`).
 | Run one workspace's tests | `npx vitest run --project server` (or `web`) |
 | Type-check all workspaces | `npm run typecheck` |
 | Build all workspaces | `npm run build` |
-| Start the built backend | `npm start` |
+| Start the built app (serves the API and the built web app) | `npm start` |
+| Run the app and PostgreSQL in Docker | `docker compose up --build` |
+| Smoke-test a running Docker stack | `scripts/smoke-test.sh` |
 | Lint (Biome rules and import order) | `npm run lint` |
 | Check formatting | `npm run format:check` |
 | Format and apply safe lint fixes | `npm run format` |
 | Run everything CI runs | `npm run check` |
 
-CI (`.github/workflows/ci.yml`) runs the format check, lint, type check, tests
-and build on every push and pull request. `main` is protected: changes arrive
-only through squash-merged pull requests with a passing **CI** check. Run
-`npm run check` before pushing. Biome does not format Markdown files.
+CI (`.github/workflows/ci.yml`) runs two jobs on every push and pull request:
+**CI** (format check, lint, type check, tests and build) and **Docker**
+(`docker compose up`, then `scripts/smoke-test.sh`). `main` is protected:
+changes arrive only through squash-merged pull requests with both checks
+passing. Run `npm run check` before pushing; Docker is not installed on every
+development machine, so the Docker job may be the only place the image is
+built. Biome does not format Markdown files.
 
 Layout: `apps/server` (Fastify API), `apps/web` (React and Vite),
 `packages/shared` (code shared by both), `schemas` (object schemas, one JSON
@@ -102,7 +107,9 @@ sync with `packages/shared/src/schema/`), `docs/api.md` (the record API
 reference; keep it in sync with `apps/server/src/records/` and
 `packages/shared/src/records/`), `docs/database.md` (storage and table
 sync; keep it in sync with `apps/server/src/db/`), `docs/adr` (decision
-records).
+records). `Dockerfile` and `compose.yaml` package the app with PostgreSQL;
+in production the server also serves the built web app (`apps/web/dist`) on
+the API's port, while development keeps Vite on 5173.
 Configuration comes from environment variables, optionally in a repo-root
 `.env`; see `.env.example`.
 
