@@ -19,7 +19,7 @@ supersedes the old one.
 | [0010](0010-use-biome-for-linting-and-formatting.md) | Use Biome for linting and formatting | Accepted | V1-02 |
 | [0011](0011-ci-pipeline-single-workflow-and-job.md) | Run CI as one workflow with one job on every push and pull request | Accepted | V1-02 |
 | [0012](0012-use-lf-line-endings.md) | Use LF line endings in the repository and in working copies | Accepted | V1-02 |
-| [0013](0013-protect-main-with-a-ruleset.md) | Protect main with a branch ruleset and squash-only merging | Accepted | V1-02 |
+| [0013](0013-protect-main-with-a-ruleset.md) | Protect main with a branch ruleset and squash-only merging | Accepted; squash body superseded by 0041 | V1-02 |
 | [0014](0014-local-checks-with-npm-scripts.md) | Run checks locally with npm scripts and editor support, without git hooks | Accepted | V1-02 |
 | [0015](0015-show-ci-status-badge-in-readme.md) | Show the CI status badge in the README | Accepted | V1-02 |
 | [0016](0016-one-schema-file-per-object.md) | Define each object in its own schema file | Accepted | V1-03 |
@@ -47,3 +47,4 @@ supersedes the old one.
 | [0038](0038-one-table-per-object-in-a-data-schema.md) | Store each object in its own table, in a Postgres schema named data | Accepted | V1-05 |
 | [0039](0039-enforce-required-fields-in-the-api-only.md) | Enforce required fields in the API only, with nullable columns | Accepted | V1-05 |
 | [0040](0040-update-tables-at-startup.md) | Create and extend tables at startup, never drop data, and refuse type changes | Accepted | V1-05 |
+| [0041](0041-squash-commits-use-the-pull-request-title-only.md) | Squash commits use the pull request title only | Accepted | — |

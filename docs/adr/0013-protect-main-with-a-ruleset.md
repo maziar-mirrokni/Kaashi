@@ -44,7 +44,8 @@ Repository merge settings:
 
 * Squash merging only; merge commits and rebase merging are turned off.
 * The squash commit title defaults to the pull request title, and the body to
-  the branch's commit messages.
+  the branch's commit messages. (Superseded by ADR-0041: the body is now
+  empty.)
 * Branches are deleted automatically after merging.
 
 ### Consequences
