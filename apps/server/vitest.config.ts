@@ -9,5 +9,8 @@ export default defineProject({
     name: 'server',
     environment: 'node',
     include: ['test/**/*.test.ts'],
+    // Starting a new PGlite database takes a few seconds.
+    hookTimeout: 30_000,
+    testTimeout: 30_000,
   },
 });

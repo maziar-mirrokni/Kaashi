@@ -10,6 +10,10 @@ export interface ServerConfig {
   logLevel: string;
   /** Absolute path of the folder holding the object schemas. */
   schemaDir: string;
+  /** PostgreSQL connection URL; when missing, PGlite stores data in `pgliteDir`. */
+  databaseUrl: string | undefined;
+  /** Absolute path of the folder where PGlite keeps its data. */
+  pgliteDir: string;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -19,6 +23,9 @@ const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** The repo-root schemas/ folder. */
 export const DEFAULT_SCHEMA_DIR = path.join(REPO_ROOT, 'schemas');
+
+/** Where PGlite keeps its data when DATABASE_URL is not set. Git-ignored. */
+export const PGLITE_DIR = path.join(REPO_ROOT, '.data', 'pglite');
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const host = env.HOST?.trim() || '127.0.0.1';
@@ -39,5 +46,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const rawSchemaDir = env.SCHEMA_DIR?.trim();
   const schemaDir = rawSchemaDir ? path.resolve(REPO_ROOT, rawSchemaDir) : DEFAULT_SCHEMA_DIR;
 
-  return { host, port, logLevel, schemaDir };
+  const databaseUrl = env.DATABASE_URL?.trim() || undefined;
+
+  return { host, port, logLevel, schemaDir, databaseUrl, pgliteDir: PGLITE_DIR };
 }

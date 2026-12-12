@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SCHEMA_DIR, loadConfig } from '../src/config.js';
+import { DEFAULT_SCHEMA_DIR, loadConfig, PGLITE_DIR } from '../src/config.js';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -12,6 +12,8 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       schemaDir: DEFAULT_SCHEMA_DIR,
+      databaseUrl: undefined,
+      pgliteDir: PGLITE_DIR,
     });
     expect(DEFAULT_SCHEMA_DIR).toBe(path.join(repoRoot, 'schemas'));
   });
@@ -22,6 +24,8 @@ describe('loadConfig', () => {
       port: 8080,
       logLevel: 'debug',
       schemaDir: DEFAULT_SCHEMA_DIR,
+      databaseUrl: undefined,
+      pgliteDir: PGLITE_DIR,
     });
   });
 
@@ -42,5 +46,15 @@ describe('loadConfig', () => {
   it('keeps an absolute SCHEMA_DIR', () => {
     const absolute = path.resolve('/srv/kaashi/schemas');
     expect(loadConfig({ SCHEMA_DIR: absolute }).schemaDir).toBe(absolute);
+  });
+
+  it('reads DATABASE_URL', () => {
+    const url = 'postgres://kaashi@db.example:5432/kaashi';
+    expect(loadConfig({ DATABASE_URL: url }).databaseUrl).toBe(url);
+    expect(loadConfig({ DATABASE_URL: '  ' }).databaseUrl).toBeUndefined();
+  });
+
+  it('keeps PGlite data in the git-ignored .data folder', () => {
+    expect(PGLITE_DIR).toBe(path.join(repoRoot, '.data', 'pglite'));
   });
 });

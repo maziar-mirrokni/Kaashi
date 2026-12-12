@@ -18,7 +18,8 @@ export interface RecordStore {
   delete(object: string, id: string): Promise<boolean>;
 }
 
-export interface MemoryRecordStoreOptions {
+/** Options for every record store. */
+export interface RecordStoreOptions {
   /** Generates record ids. Defaults to time-ordered UUID v7. */
   generateId?: () => string;
   /** The current time. Defaults to the system clock. */
@@ -31,7 +32,7 @@ export class MemoryRecordStore implements RecordStore {
   readonly #generateId: () => string;
   readonly #now: () => Date;
 
-  constructor(options: MemoryRecordStoreOptions = {}) {
+  constructor(options: RecordStoreOptions = {}) {
     this.#generateId = options.generateId ?? uuidv7;
     this.#now = options.now ?? (() => new Date());
   }
