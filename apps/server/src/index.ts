@@ -1,9 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
-import { MemoryRecordStore } from './records/store.js';
-import { loadSchemaDirectory } from './schema/directory.js';
+import { startServer } from './server.js';
 
 // Load the repo-root .env file when present (from src/ in development and
 // dist/ in production, the root is three levels up).
@@ -12,38 +10,18 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
 
-const config = loadConfig();
-
-// Refuse to start when any schema is invalid, listing every problem.
-let schemas: Awaited<ReturnType<typeof loadSchemaDirectory>>;
+let server: Awaited<ReturnType<typeof startServer>>;
 try {
-  schemas = await loadSchemaDirectory(config.schemaDir);
+  server = await startServer(loadConfig());
 } catch (error) {
+  // Invalid schemas, an unreachable database or a table that conflicts with
+  // its schema: print every problem and refuse to start.
   console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-}
-
-const app = buildApp({
-  logger: { level: config.logLevel },
-  schemas,
-  store: new MemoryRecordStore(),
-});
-
-if (schemas.size === 0) {
-  app.log.warn(`No object schemas found in ${config.schemaDir}`);
-} else {
-  app.log.info(`Serving objects: ${[...schemas.keys()].join(', ')}`);
-}
-
-try {
-  await app.listen({ host: config.host, port: config.port });
-} catch (error) {
-  app.log.error(error);
   process.exit(1);
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void app.close().then(() => process.exit(0));
+    void server.close().then(() => process.exit(0));
   });
 }

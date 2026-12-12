@@ -100,9 +100,16 @@ Layout: `apps/server` (Fastify API), `apps/web` (React and Vite),
 file per object), `docs/schema-format.md` (the schema format spec; keep it in
 sync with `packages/shared/src/schema/`), `docs/api.md` (the record API
 reference; keep it in sync with `apps/server/src/records/` and
-`packages/shared/src/records/`), `docs/adr` (decision records).
+`packages/shared/src/records/`), `docs/database.md` (storage and table
+sync; keep it in sync with `apps/server/src/db/`), `docs/adr` (decision
+records).
 Configuration comes from environment variables, optionally in a repo-root
 `.env`; see `.env.example`.
+
+The database is PostgreSQL. Without `DATABASE_URL`, the server runs PGlite
+(in-process Postgres) with its data in the git-ignored `.data/` folder; delete
+it to reset. Database tests use PGlite, and also a real PostgreSQL server when
+`TEST_DATABASE_URL` is set, as CI does with a service container.
 
 `@kaashi/shared` is consumed as TypeScript source in development and tests
 (through the `@kaashi/source` export condition) and as compiled `dist/` by

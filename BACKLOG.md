@@ -87,17 +87,20 @@ generated from a schema, not hand-coded per-object.
   `docs/api.md`; ADRs 0024–0034 recorded.
 
 ### V1-05: Real persistence (database)
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-12-11
 - **Size:** M
 - **Depends on:** V1-04
 - **Description:** Replace the in-memory store with a database. Dynamically
   create tables from the schema on load.
 - **Acceptance criteria:**
-  - [ ] Table is created automatically from schema on startup
-  - [ ] Same CRUD endpoints from V1-04 now persist across restarts
-  - [ ] Automated tests cover table creation and persistence across restarts
-- **Notes:**
+  - [x] Table is created automatically from schema on startup
+  - [x] Same CRUD endpoints from V1-04 now persist across restarts
+  - [x] Automated tests cover table creation and persistence across restarts
+- **Notes:** Records are stored in PostgreSQL (PGlite in-process unless
+  `DATABASE_URL` is set), one table per object in the `data` schema, created
+  and extended at startup; required fields are enforced by the API only.
+  Documented in `docs/database.md`; ADRs 0035–0040 recorded.
 
 ### V1-06: One-command local run
 - **Status:** [ ]
@@ -529,9 +532,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-11_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 4 | 17 | 1 S · 11 M · 5 L |
+| V1 | 21 | 5 | 16 | 1 S · 10 M · 5 L |
 | V2 | 13 | 0 | 13 | 1 S · 8 M · 4 L |
