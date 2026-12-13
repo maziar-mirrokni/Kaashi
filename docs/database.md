@@ -11,6 +11,9 @@ server starts.
 | Not set | [PGlite](https://pglite.dev/): Postgres compiled to WebAssembly, running inside the server process. Data is kept in the git-ignored `.data/pglite` folder at the repo root. No database server or Docker is needed. |
 | Set, for example `postgres://user:password@host:5432/kaashi` | A PostgreSQL server. |
 
+`docker compose up` (see the README) runs a PostgreSQL container and sets
+`DATABASE_URL` for the app; its data is kept in the `db-data` Docker volume.
+
 Both behave the same: PGlite is PostgreSQL. To start again with an empty local
 database, stop the server and delete the `.data` folder.
 

@@ -30,6 +30,24 @@ Progress is tracked story by story in [BACKLOG.md](BACKLOG.md):
 
 ## Running Kaashi
 
+### With Docker (one command)
+
+You need only [Docker](https://docs.docker.com/get-docker/) with Docker
+Compose.
+
+```sh
+git clone https://github.com/maziar-mirrokni/Kaashi.git
+cd Kaashi
+docker compose up --build
+```
+
+Then open <http://localhost:3000>. This starts the app and a PostgreSQL
+database. Data is kept in a Docker volume across restarts. Stop with
+`Ctrl+C` or `docker compose down`; `docker compose down -v` also deletes the
+data. To use another port, set `PORT` in a `.env` file (see `.env.example`).
+
+### For development
+
 You need [Node.js](https://nodejs.org/) 22.13 or later (22.x).
 
 ```sh
@@ -71,15 +89,14 @@ Configuration is optional. To change the defaults, copy `.env.example` to
 | Run every check CI runs | `npm run check` |
 | Type-check | `npm run typecheck` |
 | Build | `npm run build` |
-| Start the built backend | `npm start` |
-
-A one-command run that needs no local Node install is planned (V1-06).
+| Start the built app (API and web app on port 3000) | `npm start` |
+| Run with Docker | `docker compose up --build` |
 
 ### Project layout
 
-| Folder | Contents |
+| Path | Contents |
 |---|---|
-| `apps/server` | Backend API (Fastify, TypeScript) |
+| `apps/server` | Backend API (Fastify, TypeScript); also serves the built web app |
 | `apps/web` | Web app (React, Vite, TypeScript) |
 | `packages/shared` | Code shared by the backend and the web app: the schema format, record types and validation |
 | `schemas` | Object schemas, one JSON file per object |
@@ -87,6 +104,8 @@ A one-command run that needs no local Node install is planned (V1-06).
 | `docs/api.md` | Reference for the generated record API |
 | `docs/database.md` | How records are stored, and how tables follow the schemas |
 | `docs/adr` | Architecture decision records |
+| `Dockerfile`, `compose.yaml` | The app image, and the one-command run with PostgreSQL |
+| `scripts` | `smoke-test.sh`, which CI runs against the Docker stack |
 
 ## Live demo
 

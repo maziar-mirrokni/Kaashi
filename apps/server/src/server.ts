@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.js';
-import type { ServerConfig } from './config.js';
+import { type ServerConfig, WEB_DIR } from './config.js';
 import { type Database, openDatabase } from './db/database.js';
 import { syncTables } from './db/sync.js';
 import { PostgresRecordStore } from './records/postgres-store.js';
@@ -23,8 +25,10 @@ export interface RunningServer {
  */
 export async function startServer(
   config: ServerConfig,
-  { listen = true }: { listen?: boolean } = {},
+  { listen = true, webDir = WEB_DIR }: { listen?: boolean; webDir?: string } = {},
 ): Promise<RunningServer> {
+  // The web app is served only once it has been built.
+  const servedWebDir = existsSync(path.join(webDir, 'index.html')) ? webDir : undefined;
   const schemas = await loadSchemaDirectory(config.schemaDir);
   const db = await openDatabase({ url: config.databaseUrl, dataDir: config.pgliteDir });
 
@@ -36,9 +40,15 @@ export async function startServer(
       logger: { level: config.logLevel },
       schemas,
       store: new PostgresRecordStore(db, schemas),
+      webDir: servedWebDir,
     });
 
     app.log.info(`Database: ${db.description}`);
+    app.log.info(
+      servedWebDir
+        ? `Serving the web app from ${servedWebDir}`
+        : 'The web app is not built; serving the API only',
+    );
     if (schemas.size === 0) {
       app.log.warn(`No object schemas found in ${config.schemaDir}`);
     } else {

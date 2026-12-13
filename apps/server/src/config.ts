@@ -27,6 +27,9 @@ export const DEFAULT_SCHEMA_DIR = path.join(REPO_ROOT, 'schemas');
 /** Where PGlite keeps its data when DATABASE_URL is not set. Git-ignored. */
 export const PGLITE_DIR = path.join(REPO_ROOT, '.data', 'pglite');
 
+/** The built web app (`npm run build`), served by the server when present. */
+export const WEB_DIR = path.join(REPO_ROOT, 'apps', 'web', 'dist');
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const host = env.HOST?.trim() || '127.0.0.1';
 
