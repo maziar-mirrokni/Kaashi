@@ -52,3 +52,8 @@ supersedes the old one.
 | [0043](0043-multi-stage-node-image.md) | Build the app image in stages from the official Node 22 image | Accepted | V1-06 |
 | [0044](0044-compose-database-settings.md) | PostgreSQL in Compose: a named volume, no published port, and a local-only default password | Accepted | V1-06 |
 | [0045](0045-ci-runs-the-docker-stack.md) | Run the Docker stack and a smoke test in CI, as a required check | Accepted | V1-06 |
+| [0046](0046-host-on-cloud-run-with-neon.md) | Host the demo on Google Cloud Run, with its database on Neon | Accepted | V1-07 |
+| [0047](0047-deploy-job-gated-on-ci-and-docker.md) | Deploy from a GitHub Actions job that runs after both checks pass | Accepted | V1-07 |
+| [0048](0048-check-each-revision-before-it-takes-traffic.md) | Check each new version before it takes traffic | Accepted | V1-07 |
+| [0049](0049-database-url-in-secret-manager.md) | Keep the deployed database URL in Google Secret Manager | Accepted | V1-07 |
+| [0050](0050-open-demo-until-login.md) | Keep the public demo open until login arrives | Accepted | V1-07 |

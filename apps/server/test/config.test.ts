@@ -14,6 +14,7 @@ describe('loadConfig', () => {
       schemaDir: DEFAULT_SCHEMA_DIR,
       databaseUrl: undefined,
       pgliteDir: PGLITE_DIR,
+      version: 'dev',
     });
     expect(DEFAULT_SCHEMA_DIR).toBe(path.join(repoRoot, 'schemas'));
   });
@@ -26,7 +27,13 @@ describe('loadConfig', () => {
       schemaDir: DEFAULT_SCHEMA_DIR,
       databaseUrl: undefined,
       pgliteDir: PGLITE_DIR,
+      version: 'dev',
     });
+  });
+
+  it('reads the version from KAASHI_VERSION', () => {
+    expect(loadConfig({ KAASHI_VERSION: ' 0895ca6 ' }).version).toBe('0895ca6');
+    expect(loadConfig({ KAASHI_VERSION: '' }).version).toBe('dev');
   });
 
   it.each(['abc', '70000', '-1', '3.5'])('rejects PORT=%s', (port) => {

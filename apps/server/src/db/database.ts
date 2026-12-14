@@ -133,6 +133,13 @@ export async function openPostgres(connectionString: string): Promise<Database> 
         pg.types.getTypeParser(oid, format as 'text')) as typeof pg.types.getTypeParser,
     },
   });
+  // The server can close an idle connection: a restart, or a hosted database
+  // such as Neon suspending when idle. The pool then drops that connection and
+  // the next query opens a new one. Without this listener the pool's error
+  // event would crash the process.
+  pool.on('error', (error) => {
+    console.warn(`Dropped a closed database connection: ${error.message}`);
+  });
   try {
     await pool.query('SELECT 1');
   } catch (error) {

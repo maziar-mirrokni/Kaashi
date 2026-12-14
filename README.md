@@ -103,14 +103,21 @@ Configuration is optional. To change the defaults, copy `.env.example` to
 | `docs/schema-format.md` | Specification of the object schema format |
 | `docs/api.md` | Reference for the generated record API |
 | `docs/database.md` | How records are stored, and how tables follow the schemas |
+| `docs/deployment.md` | How every merge to `main` is deployed, and the one-time setup |
 | `docs/adr` | Architecture decision records |
 | `Dockerfile`, `compose.yaml` | The app image, and the one-command run with PostgreSQL |
-| `scripts` | `smoke-test.sh`, which CI runs against the Docker stack |
+| `scripts` | `smoke-test.sh` and `check-deployment.sh`, which CI runs against the Docker stack and deployments; the deployment and setup scripts |
 
 ## Live demo
 
-Not available yet. A public demo will be deployed automatically from `main`
-once continuous deployment is set up.
+**<DEMO_URL>**
+
+Every merge to `main` is deployed there automatically, once all checks
+pass (see [Deployment](docs/deployment.md)). The demo runs on free tiers, so
+the first visit after a quiet spell takes a few seconds while it starts.
+
+The demo has no login yet: anyone can add, change or delete its records, and
+its data may be emptied at any time. Don't enter anything real.
 
 ## Design decisions
 

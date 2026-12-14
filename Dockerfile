@@ -37,6 +37,11 @@ COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
 COPY schemas schemas
 
+# The build being run, reported by /api/health. Deployments pass the commit
+# hash; set last, so a new value doesn't invalidate the layers above.
+ARG KAASHI_VERSION=dev
+ENV KAASHI_VERSION=${KAASHI_VERSION}
+
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \

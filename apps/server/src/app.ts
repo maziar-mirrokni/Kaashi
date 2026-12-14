@@ -12,6 +12,8 @@ export interface AppOptions extends FastifyServerOptions {
   store?: RecordStore;
   /** Folder of the built web app to serve; nothing is served when missing. */
   webDir?: string | undefined;
+  /** The build being run, reported by the health endpoint. Defaults to `dev`. */
+  version?: string;
 }
 
 // Builds the Fastify application without starting it, so tests can call it
@@ -21,6 +23,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     schemas = new Map(),
     store = new MemoryRecordStore(),
     webDir,
+    version = 'dev',
     ...fastifyOptions
   } = options;
   const app = Fastify(fastifyOptions);
@@ -36,13 +39,16 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         response: {
           200: {
             type: 'object',
-            properties: { status: { type: 'string', const: 'ok' } },
-            required: ['status'],
+            properties: {
+              status: { type: 'string', const: 'ok' },
+              version: { type: 'string' },
+            },
+            required: ['status', 'version'],
           },
         },
       },
     },
-    async () => ({ status: 'ok' as const }),
+    async () => ({ status: 'ok' as const, version }),
   );
 
   registerRecordRoutes(app, { schemas, store });

@@ -4,10 +4,12 @@ on:
   push:
   pull_request:
 
-# A newer push to the same branch or pull request cancels the run in progress.
+# A newer push to the same branch or pull request cancels the run in progress,
+# except on main: a run there may be deploying, which must never stop midway.
+# Runs on main queue instead, so deployments happen one at a time, in order.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -87,6 +89,11 @@ jobs:
       - name: Smoke test
         run: scripts/smoke-test.sh
 
+      # The read-only check the Deploy job runs against Cloud Run, run here on
+      # every pull request so a broken check is caught before it can block a deploy.
+      - name: Deployment check
+        run: scripts/check-deployment.sh http://localhost:3000 dev
+
       - name: Show container logs
         if: always()
         run: docker compose logs
@@ -94,3 +101,63 @@ jobs:
       - name: Stop and remove the containers and data
         if: always()
         run: docker compose down --volumes
+
+  deploy:
+    # Deploys every push to main to Google Cloud Run, once both checks above
+    # pass (ADR-0047). See docs/deployment.md.
+    name: Deploy
+    needs: [ci, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Only main may deploy to this environment; it holds the Google Cloud
+    # identifiers (variables, not secrets).
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    # One deployment at a time, never cancelled midway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      id-token: write # to exchange GitHub's OIDC token for short-lived Google credentials
+
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Build and push the image
+        id: image
+        env:
+          IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/kaashi/kaashi:${{ github.sha }}
+        run: |
+          gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+          docker build --build-arg KAASHI_VERSION="$GITHUB_SHA" --tag "$IMAGE" .
+          docker push "$IMAGE"
+          echo "ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")" >>"$GITHUB_OUTPUT"
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          VERSION: ${{ github.sha }}
+        run: scripts/deploy-cloud-run.sh

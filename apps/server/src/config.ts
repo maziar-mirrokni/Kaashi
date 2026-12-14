@@ -14,6 +14,8 @@ export interface ServerConfig {
   databaseUrl: string | undefined;
   /** Absolute path of the folder where PGlite keeps its data. */
   pgliteDir: string;
+  /** The build being run, such as a commit hash; `dev` when not set. */
+  version: string;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -51,5 +53,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
 
   const databaseUrl = env.DATABASE_URL?.trim() || undefined;
 
-  return { host, port, logLevel, schemaDir, databaseUrl, pgliteDir: PGLITE_DIR };
+  // Set by the Docker image build; deployments use the commit hash.
+  const version = env.KAASHI_VERSION?.trim() || 'dev';
+
+  return { host, port, logLevel, schemaDir, databaseUrl, pgliteDir: PGLITE_DIR, version };
 }

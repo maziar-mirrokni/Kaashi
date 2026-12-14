@@ -118,7 +118,7 @@ generated from a schema, not hand-coded per-object.
   stack and a smoke test on every pull request. ADRs 0041–0045 recorded.
 
 ### V1-07: Continuous deployment
-- **Status:** [ ]
+- **Status:** [~]
 - **Completed:**
 - **Size:** M
 - **Depends on:** V1-02, V1-06

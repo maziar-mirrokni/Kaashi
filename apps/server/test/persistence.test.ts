@@ -16,6 +16,7 @@ function configFor(location: DatabaseLocation, schemaDir = DEFAULT_SCHEMA_DIR): 
     schemaDir,
     databaseUrl: location.databaseUrl,
     pgliteDir: location.pgliteDir,
+    version: 'test',
   };
 }
 
@@ -203,6 +204,7 @@ describe('startServer', () => {
           schemaDir: DEFAULT_SCHEMA_DIR,
           databaseUrl: 'postgres://kaashi:secret@127.0.0.1:1/kaashi',
           pgliteDir: PGLITE_DIR,
+          version: 'test',
         },
         { listen: false },
       ),

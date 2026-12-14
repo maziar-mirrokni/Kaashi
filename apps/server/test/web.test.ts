@@ -85,6 +85,7 @@ describe('serving the built web app', () => {
 
     expect((await app.inject({ method: 'GET', url: '/api/health' })).json()).toEqual({
       status: 'ok',
+      version: 'dev',
     });
     expect((await app.inject({ method: 'GET', url: '/api/data/vendor' })).json()).toEqual({
       items: [],
