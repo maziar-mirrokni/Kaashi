@@ -110,7 +110,7 @@ Configuration is optional. To change the defaults, copy `.env.example` to
 
 ## Live demo
 
-**<DEMO_URL>**
+**<https://kaashi-etnmeoegra-ue.a.run.app>**
 
 Every merge to `main` is deployed there automatically, once all checks
 pass (see [Deployment](docs/deployment.md)). The demo runs on free tiers, so
