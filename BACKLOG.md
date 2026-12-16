@@ -118,17 +118,19 @@ generated from a schema, not hand-coded per-object.
   stack and a smoke test on every pull request. ADRs 0041–0045 recorded.
 
 ### V1-07: Continuous deployment
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-12-15
 - **Size:** M
 - **Depends on:** V1-02, V1-06
 - **Description:** Deploy the main branch automatically to a public URL, so a
   working demo is always available.
 - **Acceptance criteria:**
-  - [ ] Every merge to main deploys automatically after CI passes
-  - [ ] The deployed app is reachable at a public URL
-  - [ ] README links to the live app
-- **Notes:**
+  - [x] Every merge to main deploys automatically after CI passes
+  - [x] The deployed app is reachable at a public URL
+  - [x] README links to the live app
+- **Notes:** Every merge to `main` deploys to Google Cloud Run, with Neon
+  PostgreSQL, after both checks pass; each version is checked before it takes
+  traffic. Live at <https://kaashi-etnmeoegra-ue.a.run.app>.
 
 ### V1-08: Schema editor — schema API
 - **Status:** [ ]
@@ -327,6 +329,8 @@ generated from a schema, not hand-coded per-object.
   - [ ] Security headers are set on all responses
   - [ ] API input handling is reviewed against common attacks (e.g. injection),
     with automated tests for anything found
+  - [ ] Cloud spending has a hard stop: billing is disabled automatically when
+    the budget is exceeded
 - **Notes:**
 
 ### V1-21: Demo polish
@@ -534,9 +538,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-15_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 6 | 15 | 0 S · 10 M · 5 L |
+| V1 | 21 | 7 | 14 | 0 S · 9 M · 5 L |
 | V2 | 13 | 0 | 13 | 1 S · 8 M · 4 L |

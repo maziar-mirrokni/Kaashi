@@ -41,8 +41,10 @@ export async function startServer(
       schemas,
       store: new PostgresRecordStore(db, schemas),
       webDir: servedWebDir,
+      version: config.version,
     });
 
+    app.log.info(`Kaashi version: ${config.version}`);
     app.log.info(`Database: ${db.description}`);
     app.log.info(
       servedWebDir

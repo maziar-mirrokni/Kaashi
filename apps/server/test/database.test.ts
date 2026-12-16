@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { quoteIdentifier, timestampToIso } from '../src/db/database.js';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { openDatabase, quoteIdentifier, timestampToIso } from '../src/db/database.js';
 import { type TestDatabase, testEngines } from './helpers/databases.js';
 
 describe('timestampToIso', () => {
@@ -72,5 +73,35 @@ describe.each(testEngines)('the database on $name', (engine) => {
     ).rejects.toThrow('stop');
 
     expect(await test.db.query('SELECT n FROM t')).toEqual([{ n: 1 }]);
+  });
+});
+
+const postgresEngine = testEngines.find((engine) => engine.name === 'PostgreSQL');
+
+describe.skipIf(!postgresEngine)('a PostgreSQL connection closed by the server', () => {
+  it('is dropped from the pool, and the next query opens a new one', async () => {
+    const location = await (postgresEngine as NonNullable<typeof postgresEngine>).createLocation();
+    const db = await openDatabase({ url: location.databaseUrl, dataDir: '' });
+    const admin = new pg.Client({ connectionString: location.databaseUrl });
+    await admin.connect();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // The pool keeps this connection open, idle, after the query.
+      const [first] = await db.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      const pid = (first as { pid: number }).pid;
+
+      // The server closes it, as Neon does when it suspends an idle database.
+      await admin.query('SELECT pg_terminate_backend($1)', [pid]);
+      await vi.waitFor(() => expect(warn).toHaveBeenCalledOnce(), { timeout: 5_000 });
+
+      const [second] = await db.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      expect((second as { pid: number }).pid).not.toBe(pid);
+      expect(warn.mock.calls[0]?.[0]).toMatch(/^Dropped a closed database connection/);
+    } finally {
+      warn.mockRestore();
+      await admin.end();
+      await db.close();
+      await location.remove();
+    }
   });
 });

@@ -104,6 +104,18 @@ not lead to a page.
 | `https://kaashi.dev/problems/record-not-found` | `404` | The object has no record with this id. |
 | `about:blank` | any | Any other error, such as malformed JSON (`400`) or an unknown route (`404`). `title` is the standard HTTP status text. Server errors (`500`) carry no details. |
 
+## Health
+
+`GET /api/health` returns `200` with the build being run:
+
+```json
+{ "status": "ok", "version": "0895ca6b2f4e…" }
+```
+
+`version` is the commit hash for a deployed app, set by the image's
+`KAASHI_VERSION` build argument, and `dev` otherwise. Docker and the
+deployment checks use this endpoint (see [Deployment](deployment.md)).
+
 ## Implementation
 
 - [`apps/server/src/records/`](../apps/server/src/records/): the routes and

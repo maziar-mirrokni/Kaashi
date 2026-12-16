@@ -87,6 +87,7 @@ repo root. Requires Node 22.13 or later (see `.nvmrc`).
 | Start the built app (serves the API and the built web app) | `npm start` |
 | Run the app and PostgreSQL in Docker | `docker compose up --build` |
 | Smoke-test a running Docker stack | `scripts/smoke-test.sh` |
+| Check a deployment, read-only (also works on the Docker stack) | `scripts/check-deployment.sh <url> [version]` |
 | Lint (Biome rules and import order) | `npm run lint` |
 | Check formatting | `npm run format:check` |
 | Format and apply safe lint fixes | `npm run format` |
@@ -94,7 +95,10 @@ repo root. Requires Node 22.13 or later (see `.nvmrc`).
 
 CI (`.github/workflows/ci.yml`) runs two jobs on every push and pull request:
 **CI** (format check, lint, type check, tests and build) and **Docker**
-(`docker compose up`, then `scripts/smoke-test.sh`). `main` is protected:
+(`docker compose up`, then `scripts/smoke-test.sh` and
+`scripts/check-deployment.sh`). On pushes to `main`, a third job, **Deploy**,
+then deploys to Google Cloud Run (see `docs/deployment.md`); it is not a
+required check, because it runs after merging. `main` is protected:
 changes arrive only through squash-merged pull requests with both checks
 passing. Run `npm run check` before pushing; Docker is not installed on every
 development machine, so the Docker job may be the only place the image is
@@ -106,8 +110,9 @@ file per object), `docs/schema-format.md` (the schema format spec; keep it in
 sync with `packages/shared/src/schema/`), `docs/api.md` (the record API
 reference; keep it in sync with `apps/server/src/records/` and
 `packages/shared/src/records/`), `docs/database.md` (storage and table
-sync; keep it in sync with `apps/server/src/db/`), `docs/adr` (decision
-records). `Dockerfile` and `compose.yaml` package the app with PostgreSQL;
+sync; keep it in sync with `apps/server/src/db/`), `docs/deployment.md`
+(the deployment pipeline and its one-time setup; keep it in sync with the
+Deploy job and `scripts/*cloud*.sh`), `docs/adr` (decision records). `Dockerfile` and `compose.yaml` package the app with PostgreSQL;
 in production the server also serves the built web app (`apps/web/dist`) on
 the API's port, while development keeps Vite on 5173.
 Configuration comes from environment variables, optionally in a repo-root
