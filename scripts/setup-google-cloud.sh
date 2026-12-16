@@ -123,16 +123,29 @@ exists gcloud iam workload-identity-pools describe "$POOL" \
   --project "$PROJECT_ID" --location global ||
   gcloud iam workload-identity-pools create "$POOL" \
     --project "$PROJECT_ID" --location global --display-name "GitHub Actions"
-# Only jobs of this repository that run in its production environment get a token.
-GITHUB_SUBJECT="repo:${GITHUB_REPO}:environment:${ENVIRONMENT}"
-exists gcloud iam workload-identity-pools providers describe "$PROVIDER" \
-  --project "$PROJECT_ID" --location global --workload-identity-pool "$POOL" ||
+# Only jobs of this repository that run in its production environment get a
+# token. The token's subject starts with the repository's prefix: by default
+# repo:<owner>/<repo>, or with immutable subjects repo:<owner>@<id>/<repo>@<id>,
+# which GitHub reports, so ask GitHub rather than assume.
+OIDC_SUBJECT=$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub")
+[[ "$OIDC_SUBJECT" == *'"use_default":true'* ]] ||
+  fail "the repository uses a custom OIDC subject template, which this script doesn't support"
+SUBJECT_PREFIX=$(echo "$OIDC_SUBJECT" | sed -nE 's/.*"sub_claim_prefix":"([^"]*)".*/\1/p')
+GITHUB_SUBJECT="${SUBJECT_PREFIX:-repo:${GITHUB_REPO}}:environment:${ENVIRONMENT}"
+echo "GitHub Actions token subject: $GITHUB_SUBJECT"
+if exists gcloud iam workload-identity-pools providers describe "$PROVIDER" \
+  --project "$PROJECT_ID" --location global --workload-identity-pool "$POOL"; then
+  gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" \
+    --project "$PROJECT_ID" --location global --workload-identity-pool "$POOL" \
+    --attribute-condition "assertion.sub == '${GITHUB_SUBJECT}'" >/dev/null
+else
   gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
     --project "$PROJECT_ID" --location global --workload-identity-pool "$POOL" \
     --display-name "Kaashi repository" \
     --issuer-uri "https://token.actions.githubusercontent.com" \
     --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository" \
     --attribute-condition "assertion.sub == '${GITHUB_SUBJECT}'"
+fi
 retry gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --project "$PROJECT_ID" \
   --role roles/iam.workloadIdentityUser \
   --member "principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/subject/${GITHUB_SUBJECT}"
