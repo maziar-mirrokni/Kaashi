@@ -148,12 +148,16 @@ PUBLIC_URL=$(gcloud run services describe "$SERVICE" \
   --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
 
 step "Budget alert: an email when spending reaches half of, and all of, 1 a month"
-if gcloud billing budgets list --billing-account "$BILLING_ACCOUNT" \
+# The Budgets API needs a project to charge its quota to; with a personal
+# sign-in, gcloud would otherwise use its own project, where the API is off.
+if gcloud billing budgets list --billing-project "$PROJECT_ID" \
+  --billing-account "$BILLING_ACCOUNT" \
   --format 'value(displayName)' | grep -qx "$BUDGET_NAME"; then
   echo "Already exists."
 else
   # The amount is in the billing account's currency.
-  gcloud billing budgets create --billing-account "$BILLING_ACCOUNT" \
+  gcloud billing budgets create --billing-project "$PROJECT_ID" \
+    --billing-account "$BILLING_ACCOUNT" \
     --display-name "$BUDGET_NAME" --budget-amount 1 \
     --filter-projects "projects/$PROJECT_ID" \
     --threshold-rule percent=0.5 --threshold-rule percent=1.0 >/dev/null
