@@ -327,6 +327,8 @@ generated from a schema, not hand-coded per-object.
   - [ ] Security headers are set on all responses
   - [ ] API input handling is reviewed against common attacks (e.g. injection),
     with automated tests for anything found
+  - [ ] Cloud spending has a hard stop: billing is disabled automatically when
+    the budget is exceeded
 - **Notes:**
 
 ### V1-21: Demo polish
