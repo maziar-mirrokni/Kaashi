@@ -14,6 +14,18 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     // Resolve @kaashi/shared to its TypeScript source, not its build output.
     resolve: { conditions: ['@kaashi/source', ...defaultClientConditions] },
+    build: {
+      // Libraries go in a file of their own. They change less often than the
+      // app, so browsers keep them cached across app updates. The libraries
+      // (MUI, React, React Router, TanStack Query) are about 690 kB, 210 kB
+      // compressed, above Vite's 500 kB warning.
+      chunkSizeWarningLimit: 800,
+      rolldownOptions: {
+        output: {
+          codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }] },
+        },
+      },
+    },
     server: {
       port: 5173,
       strictPort: true,

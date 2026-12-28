@@ -21,7 +21,7 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 // The repo root: three levels up from src/ in development and dist/ in production.
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
-/** Where PGlite keeps its data when DATABASE_URL is not set. Git-ignored. */
+/** Where PGlite keeps its data by default, when DATABASE_URL and PGLITE_DIR are not set. Git-ignored. */
 export const PGLITE_DIR = path.join(REPO_ROOT, '.data', 'pglite');
 
 /** The built web app (`npm run build`), served by the server when present. */
@@ -43,8 +43,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
 
   const databaseUrl = env.DATABASE_URL?.trim() || undefined;
 
+  // A relative folder is taken from the repo root, as npm runs the server from apps/server.
+  const rawPgliteDir = env.PGLITE_DIR?.trim();
+  const pgliteDir = rawPgliteDir ? path.resolve(REPO_ROOT, rawPgliteDir) : PGLITE_DIR;
+
   // Set by the Docker image build; deployments use the commit hash.
   const version = env.KAASHI_VERSION?.trim() || 'dev';
 
-  return { host, port, logLevel, databaseUrl, pgliteDir: PGLITE_DIR, version };
+  return { host, port, logLevel, databaseUrl, pgliteDir, version };
 }

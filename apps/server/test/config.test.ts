@@ -50,4 +50,13 @@ describe('loadConfig', () => {
   it('keeps PGlite data in the git-ignored .data folder', () => {
     expect(PGLITE_DIR).toBe(path.join(repoRoot, '.data', 'pglite'));
   });
+
+  it('reads PGLITE_DIR, taking a relative folder from the repo root', () => {
+    expect(loadConfig({ PGLITE_DIR: '.data/e2e' }).pgliteDir).toBe(
+      path.join(repoRoot, '.data', 'e2e'),
+    );
+    const absolute = path.join(repoRoot, 'elsewhere');
+    expect(loadConfig({ PGLITE_DIR: absolute }).pgliteDir).toBe(absolute);
+    expect(loadConfig({ PGLITE_DIR: ' ' }).pgliteDir).toBe(PGLITE_DIR);
+  });
 });
