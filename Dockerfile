@@ -31,11 +31,10 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev && npm cache clean --force
 
-# The server finds the schemas and the web app relative to the repo root (/app).
+# The server finds the web app relative to the repo root (/app).
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
-COPY schemas schemas
 
 # The build being run, reported by /api/health. Deployments pass the commit
 # hash; set last, so a new value doesn't invalidate the layers above.

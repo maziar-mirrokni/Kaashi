@@ -8,8 +8,6 @@ export interface ServerConfig {
   host: string;
   port: number;
   logLevel: string;
-  /** Absolute path of the folder holding the object schemas. */
-  schemaDir: string;
   /** PostgreSQL connection URL; when missing, PGlite stores data in `pgliteDir`. */
   databaseUrl: string | undefined;
   /** Absolute path of the folder where PGlite keeps its data. */
@@ -22,9 +20,6 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 
 // The repo root: three levels up from src/ in development and dist/ in production.
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-
-/** The repo-root schemas/ folder. */
-export const DEFAULT_SCHEMA_DIR = path.join(REPO_ROOT, 'schemas');
 
 /** Where PGlite keeps its data when DATABASE_URL is not set. Git-ignored. */
 export const PGLITE_DIR = path.join(REPO_ROOT, '.data', 'pglite');
@@ -46,15 +41,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     throw new Error(`Invalid LOG_LEVEL "${logLevel}": expected one of ${LOG_LEVELS.join(', ')}.`);
   }
 
-  // A relative SCHEMA_DIR is resolved against the repo root, like the .env file,
-  // whichever folder the server is started from.
-  const rawSchemaDir = env.SCHEMA_DIR?.trim();
-  const schemaDir = rawSchemaDir ? path.resolve(REPO_ROOT, rawSchemaDir) : DEFAULT_SCHEMA_DIR;
-
   const databaseUrl = env.DATABASE_URL?.trim() || undefined;
 
   // Set by the Docker image build; deployments use the commit hash.
   const version = env.KAASHI_VERSION?.trim() || 'dev';
 
-  return { host, port, logLevel, schemaDir, databaseUrl, pgliteDir: PGLITE_DIR, version };
+  return { host, port, logLevel, databaseUrl, pgliteDir: PGLITE_DIR, version };
 }

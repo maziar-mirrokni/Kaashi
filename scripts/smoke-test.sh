@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks a running Kaashi started with `docker compose up --build --detach --wait`:
-# the API, the web app, creating a record, and keeping it across an app restart.
+# the API, the web app, creating an object and a record, and keeping both
+# across an app restart.
 # Used by CI on a clean machine; also runnable locally, including in Git Bash
 # on Windows (needs only curl, grep and sed).
 set -euo pipefail
@@ -34,6 +35,19 @@ echo "ok: the API is healthy"
 curl -fsS "$BASE_URL/" | grep -q '<div id="root">' || fail "the web app is not served at /"
 echo "ok: the web app is served"
 
+# The object may exist from an earlier run on the same database.
+response=$(curl -sS -w '\n%{http_code}' -X POST "$BASE_URL/api/schemas" \
+  -H 'Content-Type: application/json' \
+  -d '{"formatVersion": 1, "name": "vendor", "fields": [
+        {"name": "name", "type": "text", "required": true},
+        {"name": "is_active", "type": "boolean", "required": true},
+        {"name": "since", "type": "date"}]}')
+status=$(echo "$response" | tail -n 1)
+if [ "$status" != 201 ] && ! echo "$response" | grep -q 'problems/object-exists'; then
+  fail "creating the vendor object returned HTTP $status: $(echo "$response" | head -n 1)"
+fi
+echo "ok: the vendor object exists"
+
 name="Smoke test vendor $(date +%s)"
 created=$(curl -fsS -X POST "$BASE_URL/api/data/vendor" \
   -H 'Content-Type: application/json' \
@@ -45,6 +59,10 @@ echo "ok: created vendor $id"
 docker compose restart app >/dev/null
 wait_for_health
 echo "ok: the app restarted"
+
+curl -fsS "$BASE_URL/api/schemas/vendor" | grep -q '"name":"since"' ||
+  fail "the vendor object is gone after the restart"
+echo "ok: the vendor object survived the restart"
 
 fetched=$(curl -fsS "$BASE_URL/api/data/vendor/$id") || fail "vendor $id is gone after the restart"
 [ "$(echo "$fetched" | json_string name)" = "$name" ] || fail "vendor $id changed: $fetched"

@@ -69,7 +69,8 @@ async function existingColumns(tx: Queryable): Promise<Map<string, Map<string, s
   return tables;
 }
 
-function createTableSql(schema: ObjectSchema): string {
+/** The CREATE TABLE statement for an object: system columns, then a column per field. */
+export function createTableSql(schema: ObjectSchema): string {
   const columns = [
     'id uuid PRIMARY KEY',
     'created_at timestamptz NOT NULL',

@@ -3,10 +3,14 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { registerProblemHandlers } from './problems.js';
 import { registerRecordRoutes } from './records/routes.js';
 import { MemoryRecordStore, type RecordStore } from './records/store.js';
+import { registerSchemaRoutes } from './schema/routes.js';
+import { MemorySchemaStore, type SchemaStore } from './schema/store.js';
 import { registerWebApp } from './web.js';
 
 export interface AppOptions extends FastifyServerOptions {
-  /** Object schemas by object name; the record API serves these objects. */
+  /** Where object schemas are kept. Defaults to an in-memory store of `schemas`. */
+  schemaStore?: SchemaStore;
+  /** The objects the default in-memory schema store starts with. */
   schemas?: ReadonlyMap<string, ObjectSchema>;
   /** Where records are kept. Defaults to an empty in-memory store. */
   store?: RecordStore;
@@ -22,6 +26,10 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const {
     schemas = new Map(),
     store = new MemoryRecordStore(),
+    schemaStore = new MemorySchemaStore(
+      schemas.values(),
+      store instanceof MemoryRecordStore ? store : undefined,
+    ),
     webDir,
     version = 'dev',
     ...fastifyOptions
@@ -51,7 +59,8 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     async () => ({ status: 'ok' as const, version }),
   );
 
-  registerRecordRoutes(app, { schemas, store });
+  registerSchemaRoutes(app, schemaStore);
+  registerRecordRoutes(app, { schemas: schemaStore.schemas, store });
 
   return app;
 }

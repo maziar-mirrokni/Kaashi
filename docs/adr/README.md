@@ -22,7 +22,7 @@ supersedes the old one.
 | [0013](0013-protect-main-with-a-ruleset.md) | Protect main with a branch ruleset and squash-only merging | Accepted | V1-02 |
 | [0014](0014-local-checks-with-npm-scripts.md) | Run checks locally with npm scripts and editor support, without git hooks | Accepted | V1-02 |
 | [0015](0015-show-ci-status-badge-in-readme.md) | Show the CI status badge in the README | Accepted | V1-02 |
-| [0016](0016-one-schema-file-per-object.md) | Define each object in its own schema file | Accepted | V1-03 |
+| [0016](0016-one-schema-file-per-object.md) | Define each object in its own schema file | Superseded by [0051](0051-store-object-schemas-in-the-database.md) | V1-03 |
 | [0017](0017-object-and-field-schema-shape.md) | Shape of object and field schemas | Accepted | V1-03 |
 | [0018](0018-initial-field-types.md) | Start with four field types and add more when stories need them | Accepted | V1-03 |
 | [0019](0019-use-zod-to-validate-schemas.md) | Use Zod to validate the schema format | Accepted | V1-03 |
@@ -30,7 +30,7 @@ supersedes the old one.
 | [0021](0021-compile-shared-package-with-source-condition.md) | Compile the shared package, and use its source in development | Accepted | V1-03 |
 | [0022](0022-report-every-schema-problem.md) | Report every schema problem at once, with its location | Accepted | V1-03 |
 | [0023](0023-document-the-schema-format.md) | Document the schema format in a spec file, and defer a published JSON Schema | Accepted | V1-03 |
-| [0024](0024-load-all-schemas-at-startup-and-fail-fast.md) | Load every schema at startup and refuse to start if any is invalid | Accepted | V1-04 |
+| [0024](0024-load-all-schemas-at-startup-and-fail-fast.md) | Load every schema at startup and refuse to start if any is invalid | Superseded by [0051](0051-store-object-schemas-in-the-database.md) | V1-04 |
 | [0025](0025-record-api-urls-under-api-data.md) | Serve records under /api/data/{object} | Accepted | V1-04 |
 | [0026](0026-one-set-of-routes-for-all-objects.md) | Serve every object from one set of routes that looks up the schema per request | Accepted | V1-04 |
 | [0027](0027-flat-record-shape-and-list-envelope.md) | Return flat records with every field, and lists in an items envelope | Accepted | V1-04 |
@@ -57,3 +57,8 @@ supersedes the old one.
 | [0048](0048-check-each-revision-before-it-takes-traffic.md) | Check each new version before it takes traffic | Accepted | V1-07 |
 | [0049](0049-database-url-in-secret-manager.md) | Keep the deployed database URL in Google Secret Manager | Accepted | V1-07 |
 | [0050](0050-open-demo-until-login.md) | Keep the public demo open until login arrives | Accepted | V1-07 |
+| [0051](0051-store-object-schemas-in-the-database.md) | Store object schemas in the database only | Accepted | V1-08 |
+| [0052](0052-one-row-per-object-schema-as-jsonb.md) | Keep each object's schema as one JSONB row in a kaashi schema | Accepted | V1-08 |
+| [0053](0053-schema-api-under-api-schemas.md) | Serve the schema API under /api/schemas, with fields as a sub-resource | Accepted | V1-08 |
+| [0054](0054-deleting-an-object-or-field-drops-its-data.md) | Deleting an object or a field drops its table or column | Accepted | V1-08 |
+| [0055](0055-apply-schema-changes-at-once-in-one-transaction.md) | Apply each schema change at once, in one transaction | Accepted | V1-08 |

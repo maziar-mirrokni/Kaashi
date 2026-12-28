@@ -133,18 +133,20 @@ generated from a schema, not hand-coded per-object.
   traffic. Live at <https://kaashi-etnmeoegra-ue.a.run.app>.
 
 ### V1-08: Schema editor — schema API
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-12-27
 - **Size:** M
 - **Depends on:** V1-05
 - **Description:** Add an API to list, create, and delete objects and their
   fields, so schemas can be managed without editing files by hand.
 - **Acceptance criteria:**
-  - [ ] New schema is persisted and loadable by the backend
-  - [ ] Objects and fields can be created and deleted via the API
-  - [ ] Automated tests cover creating and deleting objects and fields,
+  - [x] New schema is persisted and loadable by the backend
+  - [x] Objects and fields can be created and deleted via the API
+  - [x] Automated tests cover creating and deleting objects and fields,
     including error cases
-- **Notes:**
+- **Notes:** Objects are created and deleted through `/api/schemas` and kept
+  in the database, which is now the only place schemas live (`schemas/` is
+  removed); deleting drops the table or column.
 
 ### V1-09: Schema editor — UI
 - **Status:** [ ]
@@ -534,13 +536,30 @@ bottom; stop at any point and the demo is still coherent.
   - [ ] End-to-end test covers editing a field and an object
 - **Notes:**
 
+### V2-14: Deploy and reset an environment from a saved configuration
+- **Status:** [ ]
+- **Completed:**
+- **Size:** L
+- **Depends on:** V1-07, V1-08
+- **Description:** Save an environment's objects and configuration as a set
+  that can be deployed into any environment, so an environment (such as the
+  public demo) can be reset to a known state when wanted or on a schedule.
+- **Acceptance criteria:**
+  - [ ] An environment's objects and configuration can be saved as a set and
+    kept under version control
+  - [ ] A saved set can be deployed into an environment, replacing its objects
+    and configuration
+  - [ ] An environment can be reset to a saved set on demand and on a schedule
+  - [ ] Automated tests cover saving, deploying and resetting
+- **Notes:**
+
 ---
 
 ## Progress tracking
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-27_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 7 | 14 | 0 S · 9 M · 5 L |
-| V2 | 13 | 0 | 13 | 1 S · 8 M · 4 L |
+| V1 | 21 | 8 | 13 | 0 S · 8 M · 5 L |
+| V2 | 14 | 0 | 14 | 1 S · 8 M · 5 L |

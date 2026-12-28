@@ -6,13 +6,13 @@ fields. Kaashi generates the API and the UI for an object from its schema.
 
 This document specifies **format version 1**.
 
-## Files
+## Where schemas live
 
-- Each object is defined in its own JSON file in the `schemas/` folder at the
-  repository root.
-- The file name is the object's name followed by `.json`: the object `vendor`
-  lives in `schemas/vendor.json`.
-- Files are UTF-8. A byte-order mark at the start of the file is ignored.
+A schema is a JSON document. Objects are created and deleted through the
+[schema API](api.md#schema-api), which checks each document against this
+format, and Kaashi keeps the documents in its database (see
+[Database](database.md#object-schemas)). The API returns them in this format,
+with the [defaults](#labels) filled in.
 
 ## Example
 
@@ -31,7 +31,7 @@ This document specifies **format version 1**.
 }
 ```
 
-This is the example schema in [`schemas/vendor.json`](../schemas/vendor.json).
+Send it to `POST /api/schemas` to create the object.
 
 ## Object properties
 
@@ -98,28 +98,26 @@ are removed.
 A schema is rejected when it breaks any rule above, including when it contains
 a property this document does not define (for example a misspelt
 `"requird"`). Every problem is reported at once, with its path in the
-document:
+document, as the `issues` of a [validation problem](api.md#errors):
 
-```
-Invalid schema in schemas/vendor.json:
-  - fields[1].type: unknown field type "txt"; expected one of text, number, boolean, date
-  - fields[2]: unknown property "requird"
-  - fields[2].name: duplicate field name "name" (already used by fields[0])
+```json
+[
+  { "path": "fields[1].type", "message": "unknown field type \"txt\"; expected one of text, number, boolean, date" },
+  { "path": "fields[2]", "message": "unknown property \"requird\"" },
+  { "path": "fields[2].name", "message": "duplicate field name \"name\" (already used by fields[0])" }
+]
 ```
 
 ## Versioning
 
-`formatVersion` changes only when a change would break existing schema files.
-Additions that existing files can ignore, such as new field types or new
+`formatVersion` changes only when a change would break existing schemas.
+Additions that existing schemas can ignore, such as new field types or new
 optional properties, keep version 1.
 
 ## Implementation
 
 - [`packages/shared/src/schema/`](../packages/shared/src/schema/): the format's
-  rules, its TypeScript types and `validateObjectSchema()`, which also runs in
-  the browser.
-- [`apps/server/src/schema/loader.ts`](../apps/server/src/schema/loader.ts):
-  `loadObjectSchema()`, which reads a schema file and validates it.
-- [`apps/server/src/schema/directory.ts`](../apps/server/src/schema/directory.ts):
-  `loadSchemaDirectory()`, which loads every schema in the `schemas/` folder
-  when the server starts. The server does not start if any schema is invalid.
+  rules, its TypeScript types, `validateObjectSchema()` and
+  `validateNewField()`, which also run in the browser.
+- [`apps/server/src/schema/`](../apps/server/src/schema/): the schema API and
+  the schema store, which keeps the documents in the database.

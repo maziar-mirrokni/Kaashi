@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { describeValue, isJsonObject, unknownPropertiesMessage } from '../messages.js';
 import {
   FIELD_TYPES,
+  type FieldSchema,
   FORMAT_VERSION,
   MAX_NAME_LENGTH,
   NAME_PATTERN,
@@ -203,4 +204,28 @@ export function validateObjectSchema(data: unknown): ValidationResult {
       })),
     },
   };
+}
+
+export type FieldValidationResult =
+  | { ok: true; field: FieldSchema }
+  | { ok: false; issues: SchemaIssue[] };
+
+/**
+ * Validates a new field to be added at the end of an existing object, with
+ * the same rules as a field in a schema document, and applies defaults.
+ * Issue paths are relative to the field, such as `type`; an empty path means
+ * the whole field.
+ */
+export function validateNewField(schema: ObjectSchema, data: unknown): FieldValidationResult {
+  const index = schema.fields.length;
+  const result = validateObjectSchema({ ...schema, fields: [...schema.fields, data] });
+  if (result.ok) {
+    return { ok: true, field: result.schema.fields[index] as FieldSchema };
+  }
+
+  const prefix = `fields[${index}]`;
+  const issues = result.issues
+    .filter((issue) => issue.path === prefix || issue.path.startsWith(`${prefix}.`))
+    .map((issue) => ({ ...issue, path: issue.path.slice(prefix.length).replace(/^\./, '') }));
+  return { ok: false, issues };
 }

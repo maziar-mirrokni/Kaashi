@@ -39,9 +39,44 @@ added, or made required, on an object that already has records. Existing
 records then have `null` in that field until they are next saved, and saving
 them requires a value.
 
+## Object schemas
+
+Kaashi keeps each object's [schema](schema-format.md) as a row in
+`kaashi.object_schemas`, in its own Postgres schema `kaashi`, apart from
+the object tables:
+
+| Column | Type |
+|---|---|
+| `name` | `text`, primary key: the object's name |
+| `document` | `jsonb`: the schema document, as the schema API returns it |
+| `created_at`, `updated_at` | `timestamptz` |
+
+The server creates the `kaashi` and `data` schemas and this table when they
+are missing.
+
+## Changing objects through the schema API
+
+Each change through the [schema API](api.md#schema-api) updates the schema
+row and the object's table **in one transaction**, so they can never get out
+of step, and takes effect at once:
+
+| Change | Table |
+|---|---|
+| Object created | Its table is created. If an **empty** table with that name is left from an earlier object, it is replaced; if it still has records, the object is refused (`table-exists`). |
+| Field added | Its column is added. Existing records have `null` in it. |
+| Field deleted | Its column is **dropped, with its values**. |
+| Object deleted | Its table is **dropped, with all its records**. |
+
+Deleting is permanent: there is no undo. Changes are applied one at a time,
+which assumes one server process; the deployed demo runs at most one instance.
+
 ## When the server starts
 
-The server compares every schema with its table, in one transaction:
+The server loads every stored schema. If one is invalid (only a hand edit of
+the database can cause this), **the server does not start**, and it lists the
+problems. It then compares every schema with its table, in one transaction.
+Through the API these always match; the rules below cover tables changed by
+hand:
 
 | Change since the table was created | What happens |
 |---|---|
@@ -49,11 +84,12 @@ The server compares every schema with its table, in one transaction:
 | New field, optional or required | Its column is added. Existing records have `null` in it. |
 | Field made required, or no longer required | Nothing: required is enforced by the API. |
 | Field removed from the schema | The column is kept with its data, and a warning is logged. The API no longer returns it. |
-| Object removed (its schema file deleted) | The table is kept with its data, and a warning is logged. |
+| Object removed (its schema row deleted by hand) | The table is kept with its data, and a warning is logged. |
 | Field type changed | **The server does not start.** It lists every such conflict, and the database is left unchanged. |
 
-Data is never deleted automatically. To change a field's type, either give the
-field a new name or change the table by hand.
+Startup never deletes data. To change a field's type, delete the field and
+add it again with the new type (its values are lost), or add a field with a
+new name.
 
 ## Tests
 
@@ -68,5 +104,8 @@ file creates its own database and drops it afterwards.
   PGlite or PostgreSQL behind one small `Database` interface.
 - [`apps/server/src/db/sync.ts`](../apps/server/src/db/sync.ts): creates and
   updates the tables at startup.
+- [`apps/server/src/schema/postgres-store.ts`](../apps/server/src/schema/postgres-store.ts):
+  keeps the schemas in `kaashi.object_schemas`, and changes a table with each
+  schema change.
 - [`apps/server/src/records/postgres-store.ts`](../apps/server/src/records/postgres-store.ts):
   the record store used by the API.
