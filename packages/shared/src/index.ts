@@ -24,8 +24,10 @@ export {
 } from './schema/format.js';
 export { labelFromName } from './schema/labels.js';
 export {
+  type FieldValidationResult,
   formatPath,
   type SchemaIssue,
   type ValidationResult,
+  validateNewField,
   validateObjectSchema,
 } from './schema/validate.js';

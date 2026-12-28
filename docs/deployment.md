@@ -28,7 +28,7 @@ after the **CI** and **Docker** jobs pass. Pull requests never deploy.
    1. The image is deployed by digest as a new revision that gets **no
       traffic**, reachable only at a `candidate---…` URL.
    2. `scripts/check-deployment.sh` checks that revision: health, the expected
-      version, the web page, and listing vendors. The check reads only; it
+      version, the web page, and listing the objects. The check reads only; it
       never changes the demo's data.
    3. Only if it passes does all traffic move to the new revision, and the
       public URL is checked the same way. If it fails, the previous revision

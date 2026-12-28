@@ -6,7 +6,7 @@ import { type ServerConfig, WEB_DIR } from './config.js';
 import { type Database, openDatabase } from './db/database.js';
 import { syncTables } from './db/sync.js';
 import { PostgresRecordStore } from './records/postgres-store.js';
-import { loadSchemaDirectory } from './schema/directory.js';
+import { PostgresSchemaStore } from './schema/postgres-store.js';
 
 export interface RunningServer {
   app: FastifyInstance;
@@ -16,12 +16,12 @@ export interface RunningServer {
 }
 
 /**
- * Starts Kaashi: loads the schemas, opens the database, creates or updates the
- * object tables, and builds the app. Listens on the configured address unless
+ * Starts Kaashi: opens the database, loads the object schemas stored in it,
+ * checks the object tables against them, and builds the app. Listens on the configured address unless
  * `listen` is false (tests call the app with `inject()` instead).
  *
- * @throws when a schema is invalid, the database cannot be opened, or a table
- *   conflicts with its schema. The database is left unchanged and closed then.
+ * @throws when the database cannot be opened, a stored schema is invalid, or a
+ *   table conflicts with its schema. The database is closed then.
  */
 export async function startServer(
   config: ServerConfig,
@@ -29,16 +29,17 @@ export async function startServer(
 ): Promise<RunningServer> {
   // The web app is served only once it has been built.
   const servedWebDir = existsSync(path.join(webDir, 'index.html')) ? webDir : undefined;
-  const schemas = await loadSchemaDirectory(config.schemaDir);
   const db = await openDatabase({ url: config.databaseUrl, dataDir: config.pgliteDir });
 
   let app: FastifyInstance | undefined;
   try {
+    const schemaStore = await PostgresSchemaStore.open(db);
+    const { schemas } = schemaStore;
     const sync = await syncTables(db, schemas);
 
     app = buildApp({
       logger: { level: config.logLevel },
-      schemas,
+      schemaStore,
       store: new PostgresRecordStore(db, schemas),
       webDir: servedWebDir,
       version: config.version,
@@ -52,7 +53,7 @@ export async function startServer(
         : 'The web app is not built; serving the API only',
     );
     if (schemas.size === 0) {
-      app.log.warn(`No object schemas found in ${config.schemaDir}`);
+      app.log.info('No objects defined yet; create them with POST /api/schemas');
     } else {
       app.log.info(`Serving objects: ${[...schemas.keys()].join(', ')}`);
     }

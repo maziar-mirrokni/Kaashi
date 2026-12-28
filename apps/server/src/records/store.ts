@@ -87,4 +87,26 @@ export class MemoryRecordStore implements RecordStore {
   async delete(object: string, id: string): Promise<boolean> {
     return this.#records.get(object)?.delete(id) ?? false;
   }
+
+  // Schema changes, as the database applies them to a table. Called by
+  // MemorySchemaStore; the routes never call these.
+
+  /** Removes every record of an object. */
+  dropObject(object: string): void {
+    this.#records.delete(object);
+  }
+
+  /** Gives every record of an object an empty value for a new field. */
+  addField(object: string, field: string): void {
+    for (const record of this.#records.get(object)?.values() ?? []) {
+      record[field] = null;
+    }
+  }
+
+  /** Removes a field's values from every record of an object. */
+  dropField(object: string, field: string): void {
+    for (const record of this.#records.get(object)?.values() ?? []) {
+      delete record[field];
+    }
+  }
 }

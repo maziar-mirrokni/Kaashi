@@ -12,6 +12,11 @@ export const PROBLEM_TYPES = {
   validationFailed: `${PROBLEM_BASE}validation-failed`,
   unknownObject: `${PROBLEM_BASE}unknown-object`,
   recordNotFound: `${PROBLEM_BASE}record-not-found`,
+  unknownField: `${PROBLEM_BASE}unknown-field`,
+  objectExists: `${PROBLEM_BASE}object-exists`,
+  tableExists: `${PROBLEM_BASE}table-exists`,
+  fieldExists: `${PROBLEM_BASE}field-exists`,
+  lastField: `${PROBLEM_BASE}last-field`,
 } as const;
 
 export interface Problem {

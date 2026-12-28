@@ -105,16 +105,19 @@ development machine, so the Docker job may be the only place the image is
 built. Biome does not format Markdown files.
 
 Layout: `apps/server` (Fastify API), `apps/web` (React and Vite),
-`packages/shared` (code shared by both), `schemas` (object schemas, one JSON
-file per object), `docs/schema-format.md` (the schema format spec; keep it in
-sync with `packages/shared/src/schema/`), `docs/api.md` (the record API
-reference; keep it in sync with `apps/server/src/records/` and
-`packages/shared/src/records/`), `docs/database.md` (storage and table
-sync; keep it in sync with `apps/server/src/db/`), `docs/deployment.md`
-(the deployment pipeline and its one-time setup; keep it in sync with the
-Deploy job and `scripts/*cloud*.sh`), `docs/adr` (decision records). `Dockerfile` and `compose.yaml` package the app with PostgreSQL;
-in production the server also serves the built web app (`apps/web/dist`) on
-the API's port, while development keeps Vite on 5173.
+`packages/shared` (code shared by both), `docs/schema-format.md` (the schema
+format spec; keep it in sync with `packages/shared/src/schema/`),
+`docs/api.md` (the record and schema API reference; keep it in sync with
+`apps/server/src/records/`, `apps/server/src/schema/` and
+`packages/shared/src/records/`), `docs/database.md` (storage of schemas and
+records, and table changes; keep it in sync with `apps/server/src/db/` and
+`apps/server/src/schema/postgres-store.ts`), `docs/deployment.md` (the
+deployment pipeline and its one-time setup; keep it in sync with the Deploy
+job and `scripts/*cloud*.sh`), `docs/adr` (decision records). Object schemas
+live in the database and are managed through the schema API; there are no
+schema files. `Dockerfile` and `compose.yaml` package the app with
+PostgreSQL; in production the server also serves the built web app
+(`apps/web/dist`) on the API's port, while development keeps Vite on 5173.
 Configuration comes from environment variables, optionally in a repo-root
 `.env`; see `.env.example`.
 

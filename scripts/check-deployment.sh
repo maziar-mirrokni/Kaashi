@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a deployed Kaashi without changing anything: the API is healthy and
-# runs the expected version, the web app is served, and the record API can
+# runs the expected version, the web app is served, and the schema API can
 # read from the database.
 #
 #   scripts/check-deployment.sh <base-url> [expected-version]
@@ -43,9 +43,10 @@ curl -fsS --max-time 10 "$BASE_URL/" | grep -q '<div id="root">' ||
   fail "the web app is not served at $BASE_URL/"
 echo "ok: the web app is served"
 
-records=$(curl -fsS --max-time 10 "$BASE_URL/api/data/vendor") ||
-  fail "listing vendors failed at $BASE_URL"
-echo "$records" | grep -q '^{"items":\[' || fail "unexpected vendor list: ${records:0:200}"
-echo "ok: the record API reads from the database"
+# Every environment has the schema list, even one with no objects yet.
+objects=$(curl -fsS --max-time 10 "$BASE_URL/api/schemas") ||
+  fail "listing objects failed at $BASE_URL"
+echo "$objects" | grep -q '^{"items":\[' || fail "unexpected object list: ${objects:0:200}"
+echo "ok: the schema API reads from the database"
 
 echo "Deployment check passed."

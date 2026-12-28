@@ -3,14 +3,28 @@ import type { FastifyInstance } from 'fastify';
 import { validate as isUuid, version as uuidVersion } from 'uuid';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { DEFAULT_SCHEMA_DIR } from '../src/config.js';
 import { MemoryRecordStore } from '../src/records/store.js';
-import { loadSchemaDirectory } from '../src/schema/directory.js';
 
-// The repo's vendor schema, plus a second object defined only here, to show
-// that the API comes from the schemas and is not written per object.
-const repoSchemas = await loadSchemaDirectory(DEFAULT_SCHEMA_DIR);
-const itemResult = validateObjectSchema({
+// Two objects with different fields, to show that the API comes from the
+// schemas and is not written per object.
+function schemaOf(data: unknown): ObjectSchema {
+  const result = validateObjectSchema(data);
+  if (!result.ok) throw new Error(`invalid test schema: ${JSON.stringify(result.issues)}`);
+  return result.schema;
+}
+const vendor = schemaOf({
+  formatVersion: 1,
+  name: 'vendor',
+  label: 'Vendor',
+  fields: [
+    { name: 'name', label: 'Name', type: 'text', required: true },
+    { name: 'contact_email', label: 'Contact email', type: 'text' },
+    { name: 'rating', label: 'Rating', type: 'number' },
+    { name: 'is_active', label: 'Active', type: 'boolean', required: true },
+    { name: 'since', label: 'Vendor since', type: 'date' },
+  ],
+});
+const item = schemaOf({
   formatVersion: 1,
   name: 'item',
   fields: [
@@ -18,8 +32,10 @@ const itemResult = validateObjectSchema({
     { name: 'quantity', type: 'number', required: true },
   ],
 });
-if (!itemResult.ok) throw new Error('invalid test schema');
-const schemas = new Map<string, ObjectSchema>([...repoSchemas, ['item', itemResult.schema]]);
+const schemas = new Map<string, ObjectSchema>([
+  ['vendor', vendor],
+  ['item', item],
+]);
 
 const PROBLEM_TYPE = /^application\/problem\+json/;
 const UUID_V7 = '01a22fa4-9699-75ef-b410-645009f031a1';

@@ -3,22 +3,36 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DataRecord } from '@kaashi/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_SCHEMA_DIR, PGLITE_DIR, type ServerConfig } from '../src/config.js';
+import { PGLITE_DIR, type ServerConfig } from '../src/config.js';
+import { openDatabase } from '../src/db/database.js';
 import { SchemaSyncError } from '../src/db/sync.js';
+import { StoredSchemaError } from '../src/schema/postgres-store.js';
 import { type RunningServer, startServer } from '../src/server.js';
 import { type DatabaseLocation, testEngines } from './helpers/databases.js';
 
-function configFor(location: DatabaseLocation, schemaDir = DEFAULT_SCHEMA_DIR): ServerConfig {
+function configFor(location: DatabaseLocation): ServerConfig {
   return {
     host: '127.0.0.1',
     port: 0,
     logLevel: 'silent',
-    schemaDir,
     databaseUrl: location.databaseUrl,
     pgliteDir: location.pgliteDir,
     version: 'test',
   };
 }
+
+const vendorSchema = {
+  formatVersion: 1,
+  name: 'vendor',
+  label: 'Vendor',
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'contact_email', type: 'text' },
+    { name: 'rating', type: 'number' },
+    { name: 'is_active', label: 'Active', type: 'boolean', required: true },
+    { name: 'since', type: 'date' },
+  ],
+};
 
 const acme = {
   name: 'Acme Supplies',
@@ -42,24 +56,51 @@ describe.each(testEngines)('the server on $name', (engine) => {
     await location.remove();
   });
 
-  async function start(schemaDir?: string): Promise<RunningServer> {
-    server = await startServer(configFor(location, schemaDir), { listen: false });
+  async function start(): Promise<RunningServer> {
+    server = await startServer(configFor(location), { listen: false });
     return server;
   }
 
-  async function restart(schemaDir?: string): Promise<RunningServer> {
+  async function stop(): Promise<void> {
     await server?.close();
     server = undefined;
-    return start(schemaDir);
   }
+
+  async function restart(): Promise<RunningServer> {
+    await stop();
+    return start();
+  }
+
+  /** Runs SQL on the database while no server is running, as a hand edit would. */
+  async function editDatabase(sql: string): Promise<void> {
+    const db = await openDatabase({ url: location.databaseUrl, dataDir: location.pgliteDir });
+    try {
+      await db.query(sql);
+    } finally {
+      await db.close();
+    }
+  }
+
+  async function createVendor(app: RunningServer['app']): Promise<void> {
+    const response = await app.inject({ method: 'POST', url: '/api/schemas', body: vendorSchema });
+    expect(response.statusCode).toBe(201);
+  }
+
+  it('starts with no objects in a new database', async () => {
+    const { app } = await start();
+
+    expect((await app.inject({ method: 'GET', url: '/api/schemas' })).json()).toEqual({
+      items: [],
+    });
+    expect((await app.inject({ method: 'GET', url: '/api/data/vendor' })).statusCode).toBe(404);
+  });
 
   it('serves the web app only once it is built', async () => {
     const webDir = await mkdtemp(path.join(tmpdir(), 'kaashi-web-'));
     try {
       server = await startServer(configFor(location), { listen: false, webDir });
       expect((await server.app.inject({ method: 'GET', url: '/' })).statusCode).toBe(404);
-      await server.close();
-      server = undefined;
+      await stop();
 
       await writeFile(path.join(webDir, 'index.html'), '<!doctype html><title>Kaashi</title>');
       server = await startServer(configFor(location), { listen: false, webDir });
@@ -67,16 +108,41 @@ describe.each(testEngines)('the server on $name', (engine) => {
       expect(page.statusCode).toBe(200);
       expect(page.body).toContain('<title>Kaashi</title>');
     } finally {
-      await server?.close();
-      server = undefined;
+      await stop();
       await rm(webDir, { recursive: true, force: true });
     }
   });
 
-  it('creates a table for each object on startup', async () => {
-    const { db } = await start();
+  it('keeps objects and fields created through the schema API across a restart', async () => {
+    let { app } = await start();
+    await createVendor(app);
+    const added = await app.inject({
+      method: 'POST',
+      url: '/api/schemas/vendor/fields',
+      body: { name: 'country', type: 'text' },
+    });
+    expect(added.statusCode).toBe(201);
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: '/api/schemas/vendor/fields/contact_email',
+    });
+    expect(removed.statusCode).toBe(204);
+    const before = (await app.inject({ method: 'GET', url: '/api/schemas/vendor' })).json();
 
-    const columns = await db.query<{ column_name: string }>(
+    const restarted = await restart();
+    app = restarted.app;
+
+    expect((await app.inject({ method: 'GET', url: '/api/schemas' })).json()).toEqual({
+      items: [before],
+    });
+    expect(before.fields.map((field: { name: string }) => field.name)).toEqual([
+      'name',
+      'rating',
+      'is_active',
+      'since',
+      'country',
+    ]);
+    const columns = await restarted.db.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns
         WHERE table_schema = 'data' AND table_name = 'vendor'
         ORDER BY ordinal_position`,
@@ -86,15 +152,16 @@ describe.each(testEngines)('the server on $name', (engine) => {
       'created_at',
       'updated_at',
       'name',
-      'contact_email',
       'rating',
       'is_active',
       'since',
+      'country',
     ]);
   });
 
   it('keeps records created, replaced and deleted through the API across a restart', async () => {
     let { app } = await start();
+    await createVendor(app);
     const created = (
       await app.inject({ method: 'POST', url: '/api/data/vendor', body: acme })
     ).json<DataRecord>();
@@ -130,66 +197,64 @@ describe.each(testEngines)('the server on $name', (engine) => {
     expect(one.json()).toEqual(replaced.json());
   });
 
-  describe('when a schema file changes between restarts', () => {
-    let schemaDir: string;
+  it('adds a new required field to existing records as null, and requires it on the next save', async () => {
+    let { app } = await start();
+    await createVendor(app);
+    const created = (
+      await app.inject({ method: 'POST', url: '/api/data/vendor', body: acme })
+    ).json<DataRecord>();
 
-    beforeEach(async () => {
-      schemaDir = await mkdtemp(path.join(tmpdir(), 'kaashi-schemas-'));
+    await app.inject({
+      method: 'POST',
+      url: '/api/schemas/vendor/fields',
+      body: { name: 'country', type: 'text', required: true },
     });
+    ({ app } = await restart());
 
-    afterEach(async () => {
-      await rm(schemaDir, { recursive: true, force: true });
+    const one = await app.inject({ method: 'GET', url: `/api/data/vendor/${created.id}` });
+    expect(one.json()).toMatchObject({ name: 'Acme Supplies', country: null });
+    const save = await app.inject({
+      method: 'PUT',
+      url: `/api/data/vendor/${created.id}`,
+      body: one.json(),
     });
+    expect(save.statusCode).toBe(400);
+    expect(save.json().issues).toEqual([{ path: 'country', message: 'is required' }]);
+  });
 
-    async function writeVendor(fields: object[]) {
-      await writeFile(
-        path.join(schemaDir, 'vendor.json'),
-        JSON.stringify({ formatVersion: 1, name: 'vendor', fields }),
+  it('refuses to start when a stored field type no longer matches its column, and keeps the data', async () => {
+    let { app } = await start();
+    await createVendor(app);
+    await app.inject({ method: 'POST', url: '/api/data/vendor', body: acme });
+    await stop();
+
+    // Only a hand edit of the database can cause this; the API never does.
+    const setRatingType = (type: string) =>
+      editDatabase(
+        `UPDATE kaashi.object_schemas
+            SET document = jsonb_set(document, '{fields,2,type}', '"${type}"')
+          WHERE name = 'vendor'`,
       );
-    }
+    await setRatingType('text');
+    await expect(start()).rejects.toThrow(SchemaSyncError);
 
-    const name = { name: 'name', type: 'text', required: true };
+    await setRatingType('number');
+    ({ app } = await start());
+    const list = await app.inject({ method: 'GET', url: '/api/data/vendor' });
+    expect(list.json().items).toMatchObject([{ name: 'Acme Supplies', rating: 4.5 }]);
+  });
 
-    it('adds a new required field to existing records as null, and requires it on the next save', async () => {
-      await writeVendor([name]);
-      let { app } = await start(schemaDir);
-      const created = (
-        await app.inject({ method: 'POST', url: '/api/data/vendor', body: { name: 'Acme' } })
-      ).json<DataRecord>();
+  it('refuses to start when a stored schema is invalid', async () => {
+    const { app } = await start();
+    await createVendor(app);
+    await stop();
+    await editDatabase(
+      `UPDATE kaashi.object_schemas SET document = document - 'fields' WHERE name = 'vendor'`,
+    );
 
-      await writeVendor([name, { name: 'country', type: 'text', required: true }]);
-      ({ app } = await restart(schemaDir));
-
-      const one = await app.inject({ method: 'GET', url: `/api/data/vendor/${created.id}` });
-      expect(one.json()).toMatchObject({ name: 'Acme', country: null });
-      const save = await app.inject({
-        method: 'PUT',
-        url: `/api/data/vendor/${created.id}`,
-        body: one.json(),
-      });
-      expect(save.statusCode).toBe(400);
-      expect(save.json().issues).toEqual([{ path: 'country', message: 'is required' }]);
-    });
-
-    it('refuses to start when a field type changed, and keeps the data', async () => {
-      await writeVendor([name, { name: 'rating', type: 'number' }]);
-      let { app } = await start(schemaDir);
-      await app.inject({
-        method: 'POST',
-        url: '/api/data/vendor',
-        body: { name: 'Acme', rating: 4 },
-      });
-      await server?.close();
-      server = undefined;
-
-      await writeVendor([name, { name: 'rating', type: 'text' }]);
-      await expect(start(schemaDir)).rejects.toThrow(SchemaSyncError);
-
-      await writeVendor([name, { name: 'rating', type: 'number' }]);
-      ({ app } = await start(schemaDir));
-      const list = await app.inject({ method: 'GET', url: '/api/data/vendor' });
-      expect(list.json().items).toMatchObject([{ name: 'Acme', rating: 4 }]);
-    });
+    const failure = start();
+    await expect(failure).rejects.toThrow(StoredSchemaError);
+    await expect(failure).rejects.toThrow('vendor: fields: is required');
   });
 });
 
@@ -201,7 +266,6 @@ describe('startServer', () => {
           host: '127.0.0.1',
           port: 0,
           logLevel: 'silent',
-          schemaDir: DEFAULT_SCHEMA_DIR,
           databaseUrl: 'postgres://kaashi:secret@127.0.0.1:1/kaashi',
           pgliteDir: PGLITE_DIR,
           version: 'test',
