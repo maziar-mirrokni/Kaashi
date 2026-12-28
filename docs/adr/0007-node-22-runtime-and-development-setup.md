@@ -35,6 +35,7 @@ Details:
 
 * Node 22 is pinned by `engines` in `package.json` (22.13 or later, required
   by the test tooling) and by `.nvmrc`.
+  ADR-0057 later raised the minimum to 22.22, for React Router 8.
 * All packages use ES modules (`"type": "module"`).
 * `npm run dev` starts the backend (`tsx watch`, port 3000) and the frontend
   (Vite, port 5173) together.

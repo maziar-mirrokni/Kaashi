@@ -73,7 +73,7 @@ When the owner types this word on its own:
 ## Commands
 
 Keep this section up to date as commands are added. Run all commands from the
-repo root. Requires Node 22.13 or later (see `.nvmrc`).
+repo root. Requires Node 22.22 or later (see `.nvmrc`).
 
 | Task | Command |
 |---|---|
@@ -82,6 +82,9 @@ repo root. Requires Node 22.13 or later (see `.nvmrc`).
 | Run all tests | `npm test` |
 | Run tests in watch mode | `npm run test:watch` |
 | Run one workspace's tests | `npx vitest run --project server` (or `web`) |
+| Run the end-to-end tests (builds first; port 3100, own database in `.data/e2e`) | `npm run test:e2e` |
+| Run one end-to-end test file, without rebuilding | `npx playwright test e2e/<file>.spec.ts` |
+| Install the browser for end-to-end tests (once) | `npx playwright install chromium` |
 | Type-check all workspaces | `npm run typecheck` |
 | Build all workspaces | `npm run build` |
 | Start the built app (serves the API and the built web app) | `npm start` |
@@ -91,10 +94,11 @@ repo root. Requires Node 22.13 or later (see `.nvmrc`).
 | Lint (Biome rules and import order) | `npm run lint` |
 | Check formatting | `npm run format:check` |
 | Format and apply safe lint fixes | `npm run format` |
-| Run everything CI runs | `npm run check` |
+| Run everything CI runs, except the end-to-end tests | `npm run check` |
 
 CI (`.github/workflows/ci.yml`) runs two jobs on every push and pull request:
-**CI** (format check, lint, type check, tests and build) and **Docker**
+**CI** (format check, lint, type check, tests, build, then the Playwright
+end-to-end tests against the job's PostgreSQL) and **Docker**
 (`docker compose up`, then `scripts/smoke-test.sh` and
 `scripts/check-deployment.sh`). On pushes to `main`, a third job, **Deploy**,
 then deploys to Google Cloud Run (see `docs/deployment.md`); it is not a
@@ -104,7 +108,10 @@ passing. Run `npm run check` before pushing; Docker is not installed on every
 development machine, so the Docker job may be the only place the image is
 built. Biome does not format Markdown files.
 
-Layout: `apps/server` (Fastify API), `apps/web` (React and Vite),
+Layout: `apps/server` (Fastify API), `apps/web` (React, Vite and MUI: the
+schema editor; pages in `src/pages`, API calls in `src/api.ts` and
+`src/queries.ts`), `e2e` (Playwright end-to-end tests, started by
+`e2e/serve.mjs`; config in `playwright.config.ts`),
 `packages/shared` (code shared by both), `docs/schema-format.md` (the schema
 format spec; keep it in sync with `packages/shared/src/schema/`),
 `docs/api.md` (the record and schema API reference; keep it in sync with

@@ -149,19 +149,21 @@ generated from a schema, not hand-coded per-object.
   removed); deleting drops the table or column.
 
 ### V1-09: Schema editor — UI
-- **Status:** [ ]
-- **Completed:**
+- **Status:** [x]
+- **Completed:** 2026-12-28
 - **Size:** L
 - **Depends on:** V1-08
 - **Description:** Basic UI to view objects and their fields, define a new
   object and its fields, and delete them, using the V1-08 schema API.
 - **Acceptance criteria:**
-  - [ ] User can create an object with 2+ fields via the UI, no manual JSON editing
-  - [ ] User can delete an object or a field via the UI
-  - [ ] End-to-end UI testing is set up, with a test that creates an object
+  - [x] User can create an object with 2+ fields via the UI, no manual JSON editing
+  - [x] User can delete an object or a field via the UI
+  - [x] End-to-end UI testing is set up, with a test that creates an object
     with fields and deletes it
-  - [ ] Pages are keyboard-navigable, and every input has a label
-- **Notes:**
+  - [x] Pages are keyboard-navigable, and every input has a label
+- **Notes:** Schema editor in the web app: list objects, create one with its
+  fields, add and delete fields, delete objects after confirming. Playwright
+  end-to-end tests, with axe accessibility checks, run in CI.
 
 ### V1-10: Dynamic form renderer
 - **Status:** [ ]
@@ -557,9 +559,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-28_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 8 | 13 | 0 S · 8 M · 5 L |
+| V1 | 21 | 9 | 12 | 0 S · 8 M · 4 L |
 | V2 | 14 | 0 | 14 | 1 S · 8 M · 5 L |

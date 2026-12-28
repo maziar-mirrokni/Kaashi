@@ -11,9 +11,9 @@ supersedes the old one.
 | [0002](0002-use-typescript-for-backend-and-frontend.md) | Use TypeScript for both the backend and the frontend | Accepted | V1-01 |
 | [0003](0003-monorepo-with-npm-workspaces.md) | Organise the code as a monorepo with npm workspaces | Accepted | V1-01 |
 | [0004](0004-use-fastify-for-the-backend.md) | Use Fastify as the backend web framework | Accepted | V1-01 |
-| [0005](0005-use-react-with-vite-for-the-frontend.md) | Use React with Vite for the frontend; choose a component library later | Accepted | V1-01 |
+| [0005](0005-use-react-with-vite-for-the-frontend.md) | Use React with Vite for the frontend; choose a component library later | Accepted; library chosen in 0056 | V1-01 |
 | [0006](0006-use-vitest-for-unit-and-api-tests.md) | Use Vitest for unit and API tests; choose the end-to-end tool in V1-09 | Accepted | V1-01 |
-| [0007](0007-node-22-runtime-and-development-setup.md) | Run on Node 22 with ES modules; start both apps with one dev command | Accepted | V1-01 |
+| [0007](0007-node-22-runtime-and-development-setup.md) | Run on Node 22 with ES modules; start both apps with one dev command | Accepted; minimum version raised by 0057 | V1-01 |
 | [0008](0008-git-repository-and-branching.md) | Host the code in a public GitHub repo; one branch per story | Accepted | V1-01 |
 | [0009](0009-use-github-actions-for-ci.md) | Use GitHub Actions for continuous integration | Accepted | V1-02 |
 | [0010](0010-use-biome-for-linting-and-formatting.md) | Use Biome for linting and formatting | Accepted | V1-02 |
@@ -62,3 +62,8 @@ supersedes the old one.
 | [0053](0053-schema-api-under-api-schemas.md) | Serve the schema API under /api/schemas, with fields as a sub-resource | Accepted | V1-08 |
 | [0054](0054-deleting-an-object-or-field-drops-its-data.md) | Deleting an object or a field drops its table or column | Accepted | V1-08 |
 | [0055](0055-apply-schema-changes-at-once-in-one-transaction.md) | Apply each schema change at once, in one transaction | Accepted | V1-08 |
+| [0056](0056-use-mui-as-the-component-library.md) | Use MUI as the UI component library | Accepted | V1-09 |
+| [0057](0057-use-react-router-8-and-require-node-22-22.md) | Use React Router 8 for the pages, and require Node 22.22 or later | Accepted | V1-09 |
+| [0058](0058-use-tanstack-query-for-api-calls.md) | Use TanStack Query for calls to the API | Accepted | V1-09 |
+| [0059](0059-schema-editor-forms-and-delete-confirmation.md) | Fill in names from labels, check forms before sending, and confirm every delete | Accepted | V1-09 |
+| [0060](0060-end-to-end-tests-with-playwright-in-ci.md) | Test the UI end to end with Playwright, in the CI job | Accepted | V1-09 |

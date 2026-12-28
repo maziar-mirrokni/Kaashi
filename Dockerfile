@@ -29,7 +29,9 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN npm ci --omit=dev && npm cache clean --force
+# Only the server's dependencies: the web app's libraries are bundled into
+# apps/web/dist by the build.
+RUN npm ci --omit=dev --workspace @kaashi/server && npm cache clean --force
 
 # The server finds the web app relative to the repo root (/app).
 COPY --from=build /app/packages/shared/dist packages/shared/dist

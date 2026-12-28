@@ -8,7 +8,7 @@ server starts.
 
 | `DATABASE_URL` | Database |
 |---|---|
-| Not set | [PGlite](https://pglite.dev/): Postgres compiled to WebAssembly, running inside the server process. Data is kept in the git-ignored `.data/pglite` folder at the repo root. No database server or Docker is needed. |
+| Not set | [PGlite](https://pglite.dev/): Postgres compiled to WebAssembly, running inside the server process. Data is kept in the git-ignored `.data/pglite` folder at the repo root, or in the folder `PGLITE_DIR` names (the end-to-end tests use `.data/e2e`). No database server or Docker is needed. |
 | Set, for example `postgres://user:password@host:5432/kaashi` | A PostgreSQL server. |
 
 `docker compose up` (see the README) runs a PostgreSQL container and sets
