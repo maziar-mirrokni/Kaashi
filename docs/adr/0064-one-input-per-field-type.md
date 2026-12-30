@@ -33,7 +33,8 @@ date input":
 | `number` | Text box with a numeric keyboard on phones, read and checked by the form | `null` |
 | `date` | The browser's date input | `null` |
 | `boolean` | Checkbox (ADR-0062) | `false` |
-| `enum` | Dropdown (ADR-0063) | `null` |
+| `choice` | Dropdown (ADR-0063) | `null` |
+| `multi_choice` | A group of checkboxes, one per option (ADR-0068) | `[]` |
 
 The mapping is one table in `apps/web/src/records/FieldInput.tsx`; a new
 field type adds a row. Required fields are marked in their labels.

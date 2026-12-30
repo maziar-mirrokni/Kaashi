@@ -69,7 +69,9 @@ supersedes the old one.
 | [0060](0060-end-to-end-tests-with-playwright-in-ci.md) | Test the UI end to end with Playwright, in the CI job | Accepted | V1-09 |
 | [0061](0061-record-forms-under-data.md) | Serve record forms under /data, apart from the schema editor | Accepted | V1-10 |
 | [0062](0062-booleans-are-checkboxes.md) | Booleans are checkboxes: never empty, and required means checked | Accepted | V1-10 |
-| [0063](0063-enum-field-type.md) | Add an enum field type, with a stored value and a label for each option | Accepted | V1-10 |
+| [0063](0063-choice-field-type.md) | Add a choice field type, with a stored value and a label for each option | Accepted | V1-10 |
 | [0064](0064-one-input-per-field-type.md) | Render one input per field type, from a single table | Accepted | V1-10 |
 | [0065](0065-form-checks-and-required-on-edit.md) | Check forms with record rules then form rules, and decide "required on edit" in one place | Accepted | V1-10 |
 | [0066](0066-save-replaces-the-record-and-warn-on-leaving.md) | Saving replaces the whole record; warn before leaving unsaved changes | Accepted | V1-10 |
+| [0067](0067-name-the-option-types-choice-and-multi-choice.md) | Name the option field types choice and multi_choice | Accepted | V1-10 |
+| [0068](0068-multiple-choice-field-type.md) | Add a multiple-choice field type: an array of option values, never empty | Accepted | V1-10 |

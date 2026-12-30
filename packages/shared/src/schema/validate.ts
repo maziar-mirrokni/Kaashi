@@ -7,6 +7,7 @@ import {
   MAX_NAME_LENGTH,
   NAME_PATTERN,
   type ObjectSchema,
+  OPTION_FIELD_TYPES,
   RESERVED_FIELD_NAMES,
 } from './format.js';
 import { labelFromName } from './labels.js';
@@ -142,8 +143,9 @@ function checkFieldNames(data: unknown): { path: PathSegment[]; message: string 
 }
 
 /**
- * Options belong to `enum` fields only: an `enum` field needs them, other
- * types must not have them, and option values are unique within a field.
+ * Options belong to `choice` and `multi_choice` fields only: those fields need
+ * them, other types must not have them, and option values are unique within a
+ * field.
  */
 function checkOptions(data: unknown): { path: PathSegment[]; message: string }[] {
   if (!isJsonObject(data) || !Array.isArray(data.fields)) return [];
@@ -153,14 +155,14 @@ function checkOptions(data: unknown): { path: PathSegment[]; message: string }[]
     if (!isJsonObject(field) || typeof field.type !== 'string') return;
     const path = ['fields', index, 'options'];
 
-    if (field.type !== 'enum') {
+    if (!(OPTION_FIELD_TYPES as readonly string[]).includes(field.type)) {
       if (field.options !== undefined) {
-        issues.push({ path, message: 'only enum fields have options' });
+        issues.push({ path, message: 'only choice and multi_choice fields have options' });
       }
       return;
     }
     if (field.options === undefined) {
-      issues.push({ path, message: 'is required for an enum field' });
+      issues.push({ path, message: `is required for a ${field.type} field` });
       return;
     }
     if (!Array.isArray(field.options)) return;

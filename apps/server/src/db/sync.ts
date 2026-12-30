@@ -15,7 +15,9 @@ export const COLUMN_TYPES: Record<FieldType, string> = {
   date: 'date',
   // The API checks values against the options; options can change without
   // touching the table.
-  enum: 'text',
+  choice: 'text',
+  // The chosen option values; the API checks them against the options.
+  multi_choice: 'text[]',
 };
 
 /** Column types of the system fields, as information_schema reports them. */
@@ -53,8 +55,13 @@ export function tableName(object: string): string {
 }
 
 async function existingColumns(tx: Queryable): Promise<Map<string, Map<string, string>>> {
-  const rows = await tx.query<{ table_name: string; column_name: string; data_type: string }>(
-    `SELECT table_name, column_name, data_type
+  const rows = await tx.query<{
+    table_name: string;
+    column_name: string;
+    data_type: string;
+    udt_name: string;
+  }>(
+    `SELECT table_name, column_name, data_type, udt_name
        FROM information_schema.columns
       WHERE table_schema = $1
       ORDER BY table_name, ordinal_position`,
@@ -67,7 +74,10 @@ async function existingColumns(tx: Queryable): Promise<Map<string, Map<string, s
       columns = new Map();
       tables.set(row.table_name, columns);
     }
-    columns.set(row.column_name, row.data_type);
+    // information_schema reports every array as ARRAY; its element type is the
+    // udt_name without the leading underscore (_text is text[]).
+    const type = row.data_type === 'ARRAY' ? `${row.udt_name.replace(/^_/, '')}[]` : row.data_type;
+    columns.set(row.column_name, type);
   }
   return tables;
 }

@@ -185,14 +185,14 @@ describe('validateRecord: checkboxes (boolean)', () => {
   });
 });
 
-describe('validateRecord: enum fields', () => {
+describe('validateRecord: choice fields', () => {
   const review = schemaOf({
     formatVersion: 1,
     name: 'review',
     fields: [
       {
         name: 'decision',
-        type: 'enum',
+        type: 'choice',
         required: true,
         options: [
           { value: 'yes' },
@@ -200,11 +200,11 @@ describe('validateRecord: enum fields', () => {
           { value: 'needs_review', label: 'Needs review' },
         ],
       },
-      { name: 'priority', type: 'enum', options: [{ value: 'low' }, { value: 'high' }] },
+      { name: 'priority', type: 'choice', options: [{ value: 'low' }, { value: 'high' }] },
     ],
   });
 
-  it('accepts an option value, and null for an optional enum', () => {
+  it('accepts an option value, and null for an optional choice', () => {
     expect(validateRecord(review, { decision: 'needs_review' })).toEqual({
       ok: true,
       values: { decision: 'needs_review', priority: null },
@@ -221,7 +221,7 @@ describe('validateRecord: enum fields', () => {
     ]);
   });
 
-  it('requires a value for a required enum', () => {
+  it('requires a value for a required choice', () => {
     expect(issuesOf({ decision: null }, review)).toEqual([
       { path: 'decision', message: 'is required' },
     ]);
@@ -254,5 +254,66 @@ describe('readRecord', () => {
       since: null,
     };
     expect(readRecord(vendor, record)).toEqual({ ...record, is_active: false });
+  });
+});
+
+describe('validateRecord: multi_choice fields', () => {
+  const survey = schemaOf({
+    formatVersion: 1,
+    name: 'survey',
+    fields: [
+      {
+        name: 'departments',
+        type: 'multi_choice',
+        required: true,
+        options: [{ value: 'it' }, { value: 'finance' }, { value: 'sales' }],
+      },
+      { name: 'tags', type: 'multi_choice', options: [{ value: 'urgent' }, { value: 'later' }] },
+    ],
+  });
+
+  it('accepts option values and stores them in the options order', () => {
+    expect(validateRecord(survey, { departments: ['sales', 'it'] })).toEqual({
+      ok: true,
+      values: { departments: ['it', 'sales'], tags: [] },
+    });
+  });
+
+  it('stores nothing chosen as an empty array, never null', () => {
+    for (const tags of [undefined, null, []]) {
+      const result = validateRecord(survey, { departments: ['it'], tags });
+      expect(result.ok && result.values.tags).toEqual([]);
+    }
+  });
+
+  it('requires at least one option for a required field', () => {
+    expect(issuesOf({ departments: [] }, survey)).toEqual([
+      { path: 'departments', message: 'must have at least one option chosen' },
+    ]);
+    expect(issuesOf({}, survey)).toEqual([
+      { path: 'departments', message: 'must have at least one option chosen' },
+    ]);
+  });
+
+  it('rejects values that are not an array of distinct options', () => {
+    expect(
+      issuesOf({ departments: 'it', tags: ['urgent', 'soon'] }, survey).concat(
+        issuesOf({ departments: ['it', 'it'] }, survey),
+      ),
+    ).toEqual([
+      { path: 'departments', message: 'expected an array of option values, got the string "it"' },
+      {
+        path: 'tags',
+        message: 'expected each value to be one of "urgent", "later", got the string "soon"',
+      },
+      { path: 'departments', message: 'contains "it" more than once' },
+    ]);
+  });
+
+  it('reads a stored null as an empty array', () => {
+    expect(readRecord(survey, { departments: ['it'], tags: null })).toEqual({
+      departments: ['it'],
+      tags: [],
+    });
   });
 });

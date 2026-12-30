@@ -222,7 +222,7 @@ describe.each(testEngines)('the server on $name', (engine) => {
     expect(save.json().issues).toEqual([{ path: 'country', message: 'is required' }]);
   });
 
-  it('reads a checkbox added to existing records as false, and stores enum values', async () => {
+  it('reads fields added to existing records as unchecked or empty, and stores choices', async () => {
     let { app } = await start();
     await createVendor(app);
     const created = (
@@ -231,7 +231,12 @@ describe.each(testEngines)('the server on $name', (engine) => {
 
     for (const field of [
       { name: 'preferred', type: 'boolean' },
-      { name: 'tier', type: 'enum', options: [{ value: 'gold' }, { value: 'silver' }] },
+      { name: 'tier', type: 'choice', options: [{ value: 'gold' }, { value: 'silver' }] },
+      {
+        name: 'regions',
+        type: 'multi_choice',
+        options: [{ value: 'eu' }, { value: 'us' }, { value: 'asia' }],
+      },
     ]) {
       const added = await app.inject({
         method: 'POST',
@@ -243,18 +248,29 @@ describe.each(testEngines)('the server on $name', (engine) => {
 
     ({ app } = await restart());
     const read = await app.inject({ method: 'GET', url: `/api/data/vendor/${created.id}` });
-    expect(read.json()).toMatchObject({ preferred: false, tier: null });
+    expect(read.json()).toMatchObject({ preferred: false, tier: null, regions: [] });
 
     const replaced = await app.inject({
       method: 'PUT',
       url: `/api/data/vendor/${created.id}`,
-      body: { ...acme, tier: 'gold' },
+      body: { ...acme, tier: 'gold', regions: ['us', 'eu'] },
     });
     expect(replaced.statusCode).toBe(200);
 
     ({ app } = await restart());
     const list = await app.inject({ method: 'GET', url: '/api/data/vendor' });
-    expect(list.json().items).toMatchObject([{ preferred: false, tier: 'gold' }]);
+    expect(list.json().items).toMatchObject([
+      { preferred: false, tier: 'gold', regions: ['eu', 'us'] },
+    ]);
+    const columns = await server?.db.query<{ data_type: string; udt_name: string }>(
+      `SELECT data_type, udt_name FROM information_schema.columns
+        WHERE table_schema = 'data' AND table_name = 'vendor' AND column_name = 'regions'`,
+    );
+    expect(columns).toEqual([{ data_type: 'ARRAY', udt_name: '_text' }]);
+
+    // The startup check accepts the array column: another restart works.
+    ({ app } = await restart());
+    expect((await app.inject({ method: 'GET', url: '/api/data/vendor' })).statusCode).toBe(200);
   });
 
   it('refuses to start when a stored field type no longer matches its column, and keeps the data', async () => {

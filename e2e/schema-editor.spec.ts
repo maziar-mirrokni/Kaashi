@@ -97,7 +97,10 @@ test('shows problems next to their inputs and sends nothing until they are fixed
   await expectNoAccessibilityViolations(page);
 });
 
-test('defines an enum field with its own options, and a checkbox', async ({ page, request }) => {
+test('defines choice and multiple-choice fields with their own options, and a checkbox', async ({
+  page,
+  request,
+}) => {
   const suffix = uniqueSuffix();
   const name = `review_${suffix}`;
 
@@ -106,7 +109,7 @@ test('defines an enum field with its own options, and a checkbox', async ({ page
 
   const first = page.getByRole('group', { name: 'Field 1' });
   await first.getByLabel('Label').fill('Approved');
-  await first.getByLabel('Type').selectOption({ label: 'Enum' });
+  await first.getByLabel('Type').selectOption({ label: 'Choice' });
   const options = first.getByRole('group', { name: 'Options' });
   await options.getByRole('group', { name: 'Option 1' }).getByLabel('Option label').fill('Yes');
   await options.getByRole('group', { name: 'Option 2' }).getByLabel('Option label').fill('No');
@@ -121,10 +124,18 @@ test('defines an enum field with its own options, and a checkbox', async ({ page
   await second.getByLabel('Type').selectOption({ label: 'Checkbox' });
   await second.getByLabel('Required').check();
 
+  await page.getByRole('button', { name: 'Add another field' }).click();
+  const regionsField = page.getByRole('group', { name: 'Field 3' });
+  await regionsField.getByLabel('Label').fill('Regions');
+  await regionsField.getByLabel('Type').selectOption({ label: 'Multiple choice' });
+  const regions = regionsField.getByRole('group', { name: 'Options' });
+  await regions.getByRole('group', { name: 'Option 1' }).getByLabel('Option label').fill('Europe');
+  await regions.getByRole('group', { name: 'Option 2' }).getByLabel('Option label').fill('Asia');
+
   await page.getByRole('button', { name: 'Create object' }).click();
   await expect(page).toHaveURL(`/objects/${name}`);
   const fields = page.getByRole('table', { name: 'Fields' });
-  await expect(fields.getByRole('cell', { name: 'Enum: Yes, No, Not yet' })).toBeVisible();
+  await expect(fields.getByRole('cell', { name: 'Choice: Yes, No, Not yet' })).toBeVisible();
   await expect(fields.getByRole('cell', { name: 'Checkbox' })).toBeVisible();
 
   const schema = await (await request.get(`/api/schemas/${name}`)).json();
@@ -132,7 +143,7 @@ test('defines an enum field with its own options, and a checkbox', async ({ page
     {
       name: 'approved',
       label: 'Approved',
-      type: 'enum',
+      type: 'choice',
       required: false,
       options: [
         { value: 'yes', label: 'Yes' },
@@ -141,5 +152,16 @@ test('defines an enum field with its own options, and a checkbox', async ({ page
       ],
     },
     { name: 'reviewed', label: 'Reviewed', type: 'boolean', required: true },
+    {
+      name: 'regions',
+      label: 'Regions',
+      type: 'multi_choice',
+      required: false,
+      options: [
+        { value: 'europe', label: 'Europe' },
+        { value: 'asia', label: 'Asia' },
+      ],
+    },
   ]);
+  await expect(fields.getByRole('cell', { name: 'Multiple choice: Europe, Asia' })).toBeVisible();
 });

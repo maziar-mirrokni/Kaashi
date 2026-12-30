@@ -15,7 +15,7 @@ export {
 } from './records/validate.js';
 
 export {
-  type EnumOption,
+  type ChoiceOption,
   FIELD_TYPES,
   type FieldSchema,
   type FieldType,
@@ -23,6 +23,7 @@ export {
   MAX_NAME_LENGTH,
   NAME_PATTERN,
   type ObjectSchema,
+  OPTION_FIELD_TYPES,
   RESERVED_FIELD_NAMES,
 } from './schema/format.js';
 export { labelFromName } from './schema/labels.js';

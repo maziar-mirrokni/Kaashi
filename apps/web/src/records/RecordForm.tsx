@@ -31,8 +31,9 @@ function storedValues(schema: ObjectSchema, record: DataRecord): RecordValues {
   return Object.fromEntries(schema.fields.map((field) => [field.name, record[field.name] ?? null]));
 }
 
+// Inputs hold strings, booleans and arrays of strings, so JSON compares them exactly.
 const sameDraft = (a: FormDraft, b: FormDraft) =>
-  Object.keys(a).every((name) => a[name] === b[name]);
+  Object.keys(a).every((name) => JSON.stringify(a[name]) === JSON.stringify(b[name]));
 
 export function RecordForm({ schema, record }: RecordFormProps) {
   const navigate = useNavigate();

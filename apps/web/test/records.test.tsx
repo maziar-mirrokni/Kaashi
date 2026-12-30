@@ -17,7 +17,7 @@ const request: ObjectSchema = {
     {
       name: 'decision',
       label: 'Decision',
-      type: 'enum',
+      type: 'choice',
       required: false,
       options: [
         { value: 'yes', label: 'Yes' },
@@ -218,5 +218,61 @@ describe('leaving with unsaved changes', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/objects/request'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('multiple choice on the form', () => {
+  const survey: ObjectSchema = {
+    formatVersion: 1,
+    name: 'survey',
+    label: 'Survey',
+    fields: [
+      { name: 'title', label: 'Title', type: 'text', required: false },
+      {
+        name: 'departments',
+        label: 'Departments',
+        type: 'multi_choice',
+        required: true,
+        options: [
+          { value: 'it', label: 'IT' },
+          { value: 'finance', label: 'Finance' },
+          { value: 'sales', label: 'Sales' },
+        ],
+      },
+    ],
+  };
+
+  it('shows a checkbox per option and saves the chosen values in option order', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi([survey]);
+    renderApp('/data/survey/new');
+
+    const group = await screen.findByRole('group', { name: /Departments/ });
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(3);
+    await user.click(within(group).getByRole('checkbox', { name: 'Sales' }));
+    await user.click(within(group).getByRole('checkbox', { name: 'IT' }));
+    await user.click(screen.getByRole('button', { name: 'Create Survey' }));
+
+    expect(await screen.findByText('Survey created.')).toBeVisible();
+    expect(api.bodies.get('POST /api/data/survey')).toEqual({
+      title: null,
+      departments: ['it', 'sales'],
+    });
+    const saved = screen.getByRole('group', { name: /Departments/ });
+    expect(within(saved).getByRole('checkbox', { name: 'IT' })).toBeChecked();
+    expect(within(saved).getByRole('checkbox', { name: 'Finance' })).not.toBeChecked();
+  });
+
+  it('requires at least one option for a required multiple choice', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi([survey]);
+    renderApp('/data/survey/new');
+
+    await user.click(await screen.findByRole('button', { name: 'Create Survey' }));
+
+    const group = screen.getByRole('group', { name: /Departments/ });
+    expect(group).toHaveAccessibleDescription('Must have at least one option chosen');
+    expect(within(group).getByRole('checkbox', { name: 'IT' })).toHaveFocus();
+    expect(api.calls).not.toContain('POST /api/data/survey');
   });
 });

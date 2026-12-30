@@ -36,7 +36,7 @@ checked", in the API as well as the form:
   with "must be true".
 * The schema editor calls the type **Checkbox**.
 
-A question with named answers, such as Yes / No, is an `enum` field
+A question with named answers, such as Yes / No, is a `choice` field
 (ADR-0063), whose options the schema's author chooses.
 
 This replaces, for booleans only, ADR-0031's rules that a missing optional
@@ -61,7 +61,7 @@ field is stored as `null` and that a required field only has to be present.
 
 * Good, because "not set" stays possible.
 * Bad, because two different inputs for one type, and Yes / No is better
-  served by an enum.
+  served by a choice field.
 
 ### Checkbox, keeping null
 

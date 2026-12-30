@@ -22,8 +22,8 @@ stored in PostgreSQL, in a table per object that Kaashi creates and changes
 itself. The web app has a schema editor: it lists the objects, defines a new
 object and its fields without any JSON, adds and deletes fields, and deletes
 objects. Each object gets a form, generated from its schema, to create and
-edit records: text, numbers, dates, checkboxes and enums (a choice from a list
-you define, such as Yes / No). A list of each object's records comes next.
+edit records: text, numbers, dates, checkboxes, choices (one option from a list
+you define, such as Yes / No) and multiple choices (several options). A list of each object's records comes next.
 
 Progress is tracked story by story in [BACKLOG.md](BACKLOG.md):
 

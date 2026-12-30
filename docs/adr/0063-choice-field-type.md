@@ -4,7 +4,7 @@ date: 2026-12-29
 decision-makers: Project owner (Solution Architect)
 ---
 
-# Add an enum field type, with a stored value and a label for each option
+# Add a choice field type, with a stored value and a label for each option
 
 ## Context and Problem Statement
 
@@ -28,15 +28,15 @@ stored in records?
 Chosen option: "options with a stored `value` and a shown `label`":
 
 ```json
-{ "name": "approval", "type": "enum", "required": true,
+{ "name": "approval", "type": "choice", "required": true,
   "options": [
     { "value": "yes", "label": "Yes" },
     { "value": "no", "label": "No" },
     { "value": "needs_review", "label": "Needs review" } ] }
 ```
 
-* `options` is required for `enum` fields and not allowed on other types.
-  There is at least one option.
+* `options` is required for `choice` fields (and `multi_choice` fields,
+  ADR-0068) and not allowed on other types. There is at least one option.
 * An option's `value` follows the field-name rules and is unique within the
   field. Its `label` defaults to one derived from the value.
 * A record stores the value. Required means one must be chosen; optional
@@ -44,7 +44,7 @@ Chosen option: "options with a stored `value` and a shown `label`":
 * The column is `text`. The API checks values against the options (as for
   required fields, ADR-0039), so options can change without changing the
   table.
-* The schema editor shows an options list when Enum is chosen: one row per
+* The schema editor shows an options list when Choice is chosen: one row per
   option, with its value filled in from its label. The form shows a dropdown.
 
 ### Consequences
@@ -69,5 +69,6 @@ Chosen option: "options with a stored `value` and a shown `label`":
 
 ## More Information
 
-Decided in the V1-10 design proposal, decision D2; the owner asked for enums
-to be part of V1-10.
+Decided in the V1-10 design proposal, decision D2; the owner asked for this
+type to be part of V1-10. It was proposed as `enum` and named `choice` before
+V1-10 was merged (ADR-0067).

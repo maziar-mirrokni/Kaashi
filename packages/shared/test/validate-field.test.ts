@@ -44,7 +44,7 @@ describe('validateNewField', () => {
         {
           path: 'type',
           message:
-            'unknown field type "decimal"; expected one of text, number, boolean, date, enum',
+            'unknown field type "decimal"; expected one of text, number, boolean, date, choice, multi_choice',
         },
       ],
     });

@@ -41,22 +41,54 @@ function checkValue(field: FieldSchema, value: unknown): string | undefined {
         return `expected a date as YYYY-MM-DD, got ${describeValue(value)}`;
       }
       return undefined;
-    case 'enum': {
-      const values = (field.options ?? []).map((option) => option.value);
+    case 'choice': {
+      const values = optionValues(field);
       if (typeof value !== 'string' || !values.includes(value)) {
         return `expected one of ${quoteList(values)}, got ${describeValue(value)}`;
       }
       return undefined;
     }
+    case 'multi_choice': {
+      const values = optionValues(field);
+      if (!Array.isArray(value)) {
+        return `expected an array of option values, got ${describeValue(value)}`;
+      }
+      const wrong = value.find((item) => typeof item !== 'string' || !values.includes(item));
+      if (wrong !== undefined) {
+        return `expected each value to be one of ${quoteList(values)}, got ${describeValue(wrong)}`;
+      }
+      const repeated = value.find((item, index) => value.indexOf(item) !== index);
+      if (repeated !== undefined) return `contains "${repeated}" more than once`;
+      return undefined;
+    }
   }
 }
 
+const optionValues = (field: FieldSchema) => (field.options ?? []).map((option) => option.value);
+
+/** The value a field has when nothing is sent: unchecked, nothing chosen, or `null`. */
+function emptyValue(field: FieldSchema): FieldValue {
+  if (field.type === 'boolean') return false;
+  if (field.type === 'multi_choice') return [];
+  return null;
+}
+
+/** A checked value as stored: a multiple choice keeps its values in the options' order. */
+function storedValue(field: FieldSchema, value: FieldValue): FieldValue {
+  if (field.type === 'multi_choice' && Array.isArray(value)) {
+    return optionValues(field).filter((option) => value.includes(option));
+  }
+  return value;
+}
+
 /**
- * True when a field has no value: `null`, blank text, or an unchecked
- * checkbox (`false`). A required field must not be empty.
+ * True when a field has no value: `null`, blank text, an unchecked checkbox
+ * (`false`) or a multiple choice with nothing chosen. A required field must
+ * not be empty.
  */
 function isEmpty(field: FieldSchema, value: FieldValue): boolean {
   if (value === null) return true;
+  if (Array.isArray(value)) return value.length === 0;
   if (field.type === 'text') return typeof value === 'string' && value.trim() === '';
   if (field.type === 'boolean') return value === false;
   return false;
@@ -65,6 +97,7 @@ function isEmpty(field: FieldSchema, value: FieldValue): boolean {
 /** The message for a required field left empty. */
 function requiredMessage(field: FieldSchema, value: FieldValue): string {
   if (field.type === 'boolean') return 'must be true';
+  if (field.type === 'multi_choice') return 'must have at least one option chosen';
   if (value !== null) return 'must not be empty';
   return 'is required';
 }
@@ -89,9 +122,9 @@ export interface RecordContext {
 }
 
 /**
- * A stored record's values as the API returns them: a checkbox (`boolean`)
- * is never empty, so `null`, as in rows stored before the field was added,
- * reads as `false`.
+ * A stored record's values as the API returns them. A checkbox and a multiple
+ * choice are never `null`: in rows stored before the field was added, they
+ * read as `false` and `[]`.
  */
 export function readRecord<T extends Record<string, FieldValue>>(
   schema: ObjectSchema,
@@ -99,8 +132,9 @@ export function readRecord<T extends Record<string, FieldValue>>(
 ): T {
   const read: Record<string, FieldValue> = { ...record };
   for (const field of schema.fields) {
-    if (field.type === 'boolean' && read[field.name] == null) {
-      read[field.name] = false;
+    if (read[field.name] == null && field.type !== 'choice') {
+      const empty = emptyValue(field);
+      if (empty !== null) read[field.name] = empty;
     }
   }
   return read as T;
@@ -141,8 +175,9 @@ export function validateRecord(
 
   for (const field of schema.fields) {
     const sent = Object.hasOwn(body, field.name) ? body[field.name] : undefined;
-    // A checkbox is never empty: left out or null, it is unchecked.
-    const value = sent ?? (field.type === 'boolean' ? false : null);
+    // A checkbox or a multiple choice is never null: left out or null, it is
+    // unchecked (false) or has nothing chosen ([]).
+    const value = sent ?? emptyValue(field);
 
     if (value !== null) {
       const message = checkValue(field, value);
@@ -152,7 +187,7 @@ export function validateRecord(
       }
     }
 
-    const checked = value as FieldValue;
+    const checked = storedValue(field, value as FieldValue);
     if (
       field.required &&
       isEmpty(field, checked) &&

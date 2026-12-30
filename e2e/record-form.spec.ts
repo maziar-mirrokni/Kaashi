@@ -20,8 +20,13 @@ async function createRequestObject(request: APIRequestContext): Promise<string> 
         { name: 'terms', label: 'I accept the terms', type: 'boolean', required: true },
         {
           name: 'decision',
-          type: 'enum',
+          type: 'choice',
           options: [{ value: 'yes' }, { value: 'no' }, { value: 'needs_review' }],
+        },
+        {
+          name: 'departments',
+          type: 'multi_choice',
+          options: [{ value: 'it', label: 'IT' }, { value: 'finance' }, { value: 'sales' }],
         },
       ],
     },
@@ -56,6 +61,9 @@ test('creates a record through the form, then edits it', async ({ page, request 
   await page.getByLabel('Needed by').fill('2027-01-31');
   await page.getByRole('checkbox', { name: /I accept the terms/ }).check();
   await page.getByRole('combobox', { name: 'Decision' }).selectOption({ label: 'Needs review' });
+  const departments = page.getByRole('group', { name: 'Departments' });
+  await departments.getByRole('checkbox', { name: 'Sales' }).check();
+  await departments.getByRole('checkbox', { name: 'IT' }).check();
   await page.getByRole('button', { name: 'Create Purchase request' }).click();
 
   await expect(page.getByText('Purchase request created.')).toBeVisible();
@@ -68,6 +76,7 @@ test('creates a record through the form, then edits it', async ({ page, request 
     urgent: false,
     terms: true,
     decision: 'needs_review',
+    departments: ['it', 'sales'],
   });
 
   // Edit it: the form starts from the stored values.
@@ -78,6 +87,8 @@ test('creates a record through the form, then edits it', async ({ page, request 
   await page.getByRole('textbox', { name: 'Amount' }).fill('15');
   await page.getByRole('checkbox', { name: 'Urgent' }).check();
   await page.getByRole('combobox', { name: 'Decision' }).selectOption({ label: 'Yes' });
+  await departments.getByRole('checkbox', { name: 'Sales' }).uncheck();
+  await departments.getByRole('checkbox', { name: 'Finance' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
 
@@ -86,6 +97,7 @@ test('creates a record through the form, then edits it', async ({ page, request 
     amount: 15,
     urgent: true,
     decision: 'yes',
+    departments: ['it', 'finance'],
   });
 
   // A reload shows the saved values.
@@ -93,6 +105,8 @@ test('creates a record through the form, then edits it', async ({ page, request 
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('15');
   await expect(page.getByRole('checkbox', { name: 'Urgent' })).toBeChecked();
   await expect(page.getByRole('combobox', { name: 'Decision' })).toHaveValue('yes');
+  await expect(departments.getByRole('checkbox', { name: 'Finance' })).toBeChecked();
+  await expect(departments.getByRole('checkbox', { name: 'Sales' })).not.toBeChecked();
 });
 
 test('asks before leaving a form with unsaved changes', async ({ page, request }) => {
@@ -164,6 +178,11 @@ test('creates and edits a record with the keyboard only', async ({ page, request
 
   await tabTo(page, page.getByRole('checkbox', { name: 'Urgent' }));
   await keyboard.press('Space');
+  await tabTo(
+    page,
+    page.getByRole('group', { name: 'Departments' }).getByRole('checkbox', { name: 'Finance' }),
+  );
+  await keyboard.press('Space');
   await tabTo(page, page.getByRole('button', { name: 'Save' }));
   await keyboard.press('Enter');
   await expect(page.getByText('Saved.')).toBeVisible();
@@ -175,5 +194,6 @@ test('creates and edits a record with the keyboard only', async ({ page, request
     urgent: true,
     terms: true,
     decision: 'no',
+    departments: ['finance'],
   });
 });

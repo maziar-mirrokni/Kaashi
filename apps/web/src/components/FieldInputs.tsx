@@ -1,8 +1,8 @@
-// The inputs for one field (label, name, type, required, and an enum field's
+// The inputs for one field (label, name, type, required, and a choice field's
 // options), used by the new object form and by the form that adds a field to
 // an object.
 
-import { FIELD_TYPES, type FieldSchema, type FieldType } from '@kaashi/shared';
+import { FIELD_TYPES, type FieldSchema, type FieldType, OPTION_FIELD_TYPES } from '@kaashi/shared';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import Alert from '@mui/material/Alert';
@@ -22,18 +22,22 @@ export const TYPE_LABELS: Record<FieldType, string> = {
   number: 'Number',
   boolean: 'Checkbox',
   date: 'Date',
-  enum: 'Enum',
+  choice: 'Choice',
+  multi_choice: 'Multiple choice',
 };
 
-/** How a field's type is shown: an enum also lists its options. */
+/** True for the types whose values come from the field's options. */
+const hasOptions = (type: FieldType) => OPTION_FIELD_TYPES.includes(type);
+
+/** How a field's type is shown: a choice also lists its options. */
 export function describeType(field: FieldSchema): string {
-  if (field.type === 'enum' && field.options) {
-    return `${TYPE_LABELS.enum}: ${field.options.map((option) => option.label).join(', ')}`;
+  if (field.options) {
+    return `${TYPE_LABELS[field.type]}: ${field.options.map((option) => option.label).join(', ')}`;
   }
   return TYPE_LABELS[field.type];
 }
 
-/** An enum option as it is being typed in. */
+/** A choice option as it is being typed in. */
 export interface OptionDraft {
   /** Stable key for React; not sent. */
   key: number;
@@ -51,7 +55,7 @@ export interface FieldDraft {
   nameEdited: boolean;
   type: FieldType;
   required: boolean;
-  /** Used when the type is enum. */
+  /** Used when the type is choice. */
   options: OptionDraft[];
 }
 
@@ -80,7 +84,7 @@ export function fieldDocument(draft: FieldDraft) {
     ...(label ? { label } : {}),
     type: draft.type,
     required: draft.required,
-    ...(draft.type === 'enum'
+    ...(hasOptions(draft.type)
       ? {
           options: draft.options.map((option) => {
             const optionLabel = option.label.trim();
@@ -113,9 +117,9 @@ export function FieldInputs({
   disabled,
 }: FieldInputsProps) {
   const changeType = (type: FieldType) => {
-    // An enum starts with two options, enough for a yes/no question.
+    // A choice starts with two options, enough for a yes/no question.
     const options =
-      type === 'enum' && value.options.length === 0
+      hasOptions(type) && value.options.length === 0
         ? [emptyOption(), emptyOption()]
         : value.options;
     onChange({ ...value, type, options });
@@ -190,7 +194,7 @@ export function FieldInputs({
           sx={{ whiteSpace: 'nowrap' }}
         />
       </Stack>
-      {value.type === 'enum' && (
+      {hasOptions(value.type) && (
         <OptionInputs
           id={`${id}-options`}
           options={value.options}
@@ -211,7 +215,7 @@ interface OptionInputsProps {
   disabled: boolean | undefined;
 }
 
-/** The options of an enum field: one row per option, with its label and stored value. */
+/** The options of a choice field: one row per option, with its label and stored value. */
 function OptionInputs({ id, options, onChange, errors, disabled }: OptionInputsProps) {
   const [focusKey, setFocusKey] = useState<number>();
 

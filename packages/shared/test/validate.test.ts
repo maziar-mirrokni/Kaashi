@@ -171,7 +171,8 @@ describe('validateObjectSchema: invalid schemas', () => {
       { path: 'fields[0].type', message: 'is required' },
       {
         path: 'fields[1].type',
-        message: 'unknown field type "txt"; expected one of text, number, boolean, date, enum',
+        message:
+          'unknown field type "txt"; expected one of text, number, boolean, date, choice, multi_choice',
       },
     ]);
   });
@@ -240,7 +241,7 @@ describe('validateObjectSchema: invalid schemas', () => {
   });
 });
 
-describe('validateObjectSchema: enum fields', () => {
+describe('validateObjectSchema: choice fields', () => {
   const withField = (field: unknown) => ({
     formatVersion: 1,
     name: 'review',
@@ -251,7 +252,7 @@ describe('validateObjectSchema: enum fields', () => {
     const result = validateObjectSchema(
       withField({
         name: 'decision',
-        type: 'enum',
+        type: 'choice',
         options: [{ value: 'yes' }, { value: 'needs_review', label: 'Needs a second look' }],
       }),
     );
@@ -259,7 +260,7 @@ describe('validateObjectSchema: enum fields', () => {
     expect(result.ok && result.schema.fields[0]).toEqual({
       name: 'decision',
       label: 'Decision',
-      type: 'enum',
+      type: 'choice',
       required: false,
       options: [
         { value: 'yes', label: 'Yes' },
@@ -279,16 +280,16 @@ describe('validateObjectSchema: enum fields', () => {
   });
 
   it.each([
-    [{ name: 'decision', type: 'enum' }, 'fields[0].options', 'is required for an enum field'],
+    [{ name: 'decision', type: 'choice' }, 'fields[0].options', 'is required for a choice field'],
     [
-      { name: 'decision', type: 'enum', options: [] },
+      { name: 'decision', type: 'choice', options: [] },
       'fields[0].options',
       'must contain at least one option',
     ],
     [
       { name: 'title', type: 'text', options: [{ value: 'a' }] },
       'fields[0].options',
-      'only enum fields have options',
+      'only choice and multi_choice fields have options',
     ],
   ])('rejects %j', (field, path, message) => {
     const result = validateObjectSchema(withField(field));
@@ -299,7 +300,7 @@ describe('validateObjectSchema: enum fields', () => {
     const result = validateObjectSchema(
       withField({
         name: 'decision',
-        type: 'enum',
+        type: 'choice',
         options: [{ value: 'yes' }, { value: 'Yes!' }, { value: 'yes', label: '' }, { valu: 'x' }],
       }),
     );
@@ -317,6 +318,28 @@ describe('validateObjectSchema: enum fields', () => {
       { path: 'fields[0].options[2].label', message: 'must not be empty' },
       { path: 'fields[0].options[3]', message: 'unknown property "valu"' },
       { path: 'fields[0].options[3].value', message: 'is required' },
+    ]);
+  });
+});
+
+describe('validateObjectSchema: multi_choice fields', () => {
+  it('accepts options, as for a choice field', () => {
+    const result = validateObjectSchema({
+      formatVersion: 1,
+      name: 'survey',
+      fields: [{ name: 'departments', type: 'multi_choice', options: [{ value: 'it' }] }],
+    });
+    expect(result.ok && result.schema.fields[0]?.options).toEqual([{ value: 'it', label: 'It' }]);
+  });
+
+  it('requires options', () => {
+    const result = validateObjectSchema({
+      formatVersion: 1,
+      name: 'survey',
+      fields: [{ name: 'departments', type: 'multi_choice' }],
+    });
+    expect(result.ok ? [] : result.issues).toEqual([
+      { path: 'fields[0].options', message: 'is required for a multi_choice field' },
     ]);
   });
 });

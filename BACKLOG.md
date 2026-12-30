@@ -171,19 +171,21 @@ generated from a schema, not hand-coded per-object.
 - **Size:** L
 - **Depends on:** V1-05, V1-09
 - **Description:** Given an object schema, auto-render a create/edit form by
-  mapping field types to input components. Adds an enum field type (a choice
-  from options the schema defines), and makes booleans checkboxes.
+  mapping field types to input components. Adds choice and multiple-choice
+  field types (options the schema defines), and makes booleans checkboxes.
 - **Acceptance criteria:**
   - [x] Form renders correctly for at least 3 different field types
   - [x] Submitting the form creates/updates a record via the API
   - [x] End-to-end test covers creating and editing a record through the form
   - [x] Pages are keyboard-navigable, and every input has a label
-  - [x] An enum field with custom options can be defined in the schema editor
-    and filled in on the form
+  - [x] A choice field with custom options can be defined in the schema
+    editor and filled in on the form
+  - [x] A multiple-choice field can be defined in the schema editor and filled
+    in on the form, with several options chosen
   - [x] A required checkbox must be checked before a record can be saved
 - **Notes:** Record forms at /data/{object}/new and /data/{object}/{id}, one
-  input per field type; enum fields and checkbox booleans in the schema, API
-  and schema editor; a warning before leaving unsaved changes.
+  input per field type; choice, multiple-choice and checkbox fields in the
+  schema, API and schema editor; a warning before leaving unsaved changes.
 
 ### V1-11: Dynamic list/table view
 - **Status:** [ ]

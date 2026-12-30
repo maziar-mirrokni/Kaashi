@@ -381,7 +381,7 @@ describe('unknown objects and routes', () => {
   });
 });
 
-describe('checkbox and enum fields', () => {
+describe('checkbox and choice fields', () => {
   const request = schemaOf({
     formatVersion: 1,
     name: 'request',
@@ -391,8 +391,13 @@ describe('checkbox and enum fields', () => {
       { name: 'terms_accepted', type: 'boolean', required: true },
       {
         name: 'decision',
-        type: 'enum',
+        type: 'choice',
         options: [{ value: 'yes' }, { value: 'no' }, { value: 'needs_review' }],
+      },
+      {
+        name: 'departments',
+        type: 'multi_choice',
+        options: [{ value: 'it' }, { value: 'finance' }],
       },
     ],
   });
@@ -402,7 +407,7 @@ describe('checkbox and enum fields', () => {
     app = buildApp({ schemas: new Map([['request', request]]), store: new MemoryRecordStore() });
   });
 
-  it('stores an unchecked checkbox as false and an empty enum as null', async () => {
+  it('stores an unchecked checkbox as false and an empty choice as null', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/data/request',
@@ -415,6 +420,7 @@ describe('checkbox and enum fields', () => {
       urgent: false,
       terms_accepted: true,
       decision: null,
+      departments: [],
     });
   });
 
@@ -422,7 +428,7 @@ describe('checkbox and enum fields', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/data/request',
-      body: { title: 'Chairs', terms_accepted: false, decision: 'maybe' },
+      body: { title: 'Chairs', terms_accepted: false, decision: 'maybe', departments: ['hr'] },
     });
 
     expect(response.statusCode).toBe(400);
@@ -431,6 +437,10 @@ describe('checkbox and enum fields', () => {
       {
         path: 'decision',
         message: 'expected one of "yes", "no", "needs_review", got the string "maybe"',
+      },
+      {
+        path: 'departments',
+        message: 'expected each value to be one of "it", "finance", got the string "hr"',
       },
     ]);
   });
@@ -446,10 +456,20 @@ describe('checkbox and enum fields', () => {
     const replaced = await app.inject({
       method: 'PUT',
       url: `/api/data/request/${id}`,
-      body: { title: 'Chairs', terms_accepted: true, decision: 'needs_review', urgent: true },
+      body: {
+        title: 'Chairs',
+        terms_accepted: true,
+        decision: 'needs_review',
+        urgent: true,
+        departments: ['finance', 'it'],
+      },
     });
 
     expect(replaced.statusCode).toBe(200);
-    expect(replaced.json()).toMatchObject({ decision: 'needs_review', urgent: true });
+    expect(replaced.json()).toMatchObject({
+      decision: 'needs_review',
+      urgent: true,
+      departments: ['it', 'finance'],
+    });
   });
 });

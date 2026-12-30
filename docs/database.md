@@ -32,13 +32,15 @@ itself later.
 | a `number` field | `double precision` |
 | a `boolean` field | `boolean` |
 | a `date` field | `date` |
-| an `enum` field | `text`, holding the option's value; the record API checks it against the options |
+| a `choice` field | `text`, holding the option's value; the record API checks it against the options |
+| a `multi_choice` field | `text[]`, holding the chosen options' values in the options' order |
 
 Field columns are always nullable. Required fields are enforced by the
 [record API](api.md#sending-a-record), not by the database, so a field can be
 added, or made required, on an object that already has records. Existing
 records then have `null` in that field until they are next saved, and saving
-them requires a value. A `boolean` column holding `null` is read as `false`.
+them requires a value. A `boolean` column holding `null` is read as `false`, and a `multi_choice`
+column holding `null` as `[]`.
 
 ## Object schemas
 

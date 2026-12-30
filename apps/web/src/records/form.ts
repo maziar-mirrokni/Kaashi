@@ -13,8 +13,11 @@ import {
   validateRecord,
 } from '@kaashi/shared';
 
-/** An input's state: text for text boxes and dropdowns, true or false for a checkbox. */
-export type InputValue = string | boolean;
+/**
+ * An input's state: text for text boxes and dropdowns, true or false for a
+ * checkbox, the chosen option values for a multiple choice.
+ */
+export type InputValue = string | boolean | string[];
 
 /** Every field's input state, keyed by field name. */
 export type FormDraft = Record<string, InputValue>;
@@ -22,6 +25,7 @@ export type FormDraft = Record<string, InputValue>;
 /** The input state for a stored value: empty values become empty inputs. */
 export function toInput(field: FieldSchema, value: FieldValue | undefined): InputValue {
   if (field.type === 'boolean') return value === true;
+  if (field.type === 'multi_choice') return Array.isArray(value) ? value : [];
   return value === null || value === undefined ? '' : String(value);
 }
 
@@ -41,6 +45,7 @@ function readInput(
   input: InputValue,
 ): { value: FieldValue } | { message: string } {
   if (field.type === 'boolean') return { value: input === true };
+  if (field.type === 'multi_choice') return { value: Array.isArray(input) ? input : [] };
   const text = typeof input === 'string' ? input : '';
   if (field.type === 'number') {
     const trimmed = text.trim();
@@ -50,7 +55,7 @@ function readInput(
       ? { value: number }
       : { message: 'Enter a number, such as 12 or 12.5' };
   }
-  // Text, dates and enums: an empty input is no value. Text is kept as typed.
+  // Text, dates and choices: an empty input is no value. Text is kept as typed.
   return { value: text === '' ? null : text };
 }
 

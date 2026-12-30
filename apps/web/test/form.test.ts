@@ -18,7 +18,7 @@ const request = schemaOf({
     { name: 'needed_by', type: 'date' },
     { name: 'urgent', type: 'boolean' },
     { name: 'terms_accepted', type: 'boolean', required: true },
-    { name: 'decision', type: 'enum', options: [{ value: 'yes' }, { value: 'no' }] },
+    { name: 'decision', type: 'choice', options: [{ value: 'yes' }, { value: 'no' }] },
   ],
 });
 
@@ -144,3 +144,26 @@ function draftValues() {
     decision: null,
   };
 }
+
+describe('checkForm: multiple choice', () => {
+  const survey = schemaOf({
+    formatVersion: 1,
+    name: 'survey',
+    fields: [
+      {
+        name: 'departments',
+        type: 'multi_choice',
+        options: [{ value: 'it' }, { value: 'finance' }],
+      },
+    ],
+  });
+
+  it('starts with nothing chosen and reads the chosen values in option order', () => {
+    expect(draftOf(survey)).toEqual({ departments: [] });
+    expect(draftOf(survey, { departments: ['finance'] })).toEqual({ departments: ['finance'] });
+    expect(checkForm(survey, { departments: ['finance', 'it'] })).toEqual({
+      ok: true,
+      values: { departments: ['it', 'finance'] },
+    });
+  });
+});
