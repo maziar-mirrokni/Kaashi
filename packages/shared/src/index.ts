@@ -8,11 +8,14 @@ export {
 } from './records/record.js';
 export {
   isCalendarDate,
+  type RecordContext,
   type RecordValidationResult,
+  readRecord,
   validateRecord,
 } from './records/validate.js';
 
 export {
+  type EnumOption,
   FIELD_TYPES,
   type FieldSchema,
   type FieldType,

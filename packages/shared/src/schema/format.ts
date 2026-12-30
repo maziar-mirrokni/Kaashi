@@ -5,7 +5,7 @@
 export const FORMAT_VERSION = 1;
 
 /** Field types available in schemas. */
-export const FIELD_TYPES = ['text', 'number', 'boolean', 'date'] as const;
+export const FIELD_TYPES = ['text', 'number', 'boolean', 'date', 'enum'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 /**
@@ -25,12 +25,20 @@ export const MAX_NAME_LENGTH = 63;
  */
 export const RESERVED_FIELD_NAMES = ['id', 'created_at', 'updated_at'] as const;
 
+/** One choice of an `enum` field: the stored value and the label shown for it. */
+export interface EnumOption {
+  value: string;
+  label: string;
+}
+
 /** A field in a loaded schema, with defaults applied. */
 export interface FieldSchema {
   name: string;
   label: string;
   type: FieldType;
   required: boolean;
+  /** The choices of an `enum` field, in the order shown; only `enum` fields have them. */
+  options?: EnumOption[];
 }
 
 /** An object schema after validation, with defaults applied. */

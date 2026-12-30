@@ -29,7 +29,7 @@ const vendorSchema = {
     { name: 'name', type: 'text', required: true },
     { name: 'contact_email', type: 'text' },
     { name: 'rating', type: 'number' },
-    { name: 'is_active', label: 'Active', type: 'boolean', required: true },
+    { name: 'is_active', label: 'Active', type: 'boolean', required: false },
     { name: 'since', type: 'date' },
   ],
 };
@@ -220,6 +220,41 @@ describe.each(testEngines)('the server on $name', (engine) => {
     });
     expect(save.statusCode).toBe(400);
     expect(save.json().issues).toEqual([{ path: 'country', message: 'is required' }]);
+  });
+
+  it('reads a checkbox added to existing records as false, and stores enum values', async () => {
+    let { app } = await start();
+    await createVendor(app);
+    const created = (
+      await app.inject({ method: 'POST', url: '/api/data/vendor', body: acme })
+    ).json<DataRecord>();
+
+    for (const field of [
+      { name: 'preferred', type: 'boolean' },
+      { name: 'tier', type: 'enum', options: [{ value: 'gold' }, { value: 'silver' }] },
+    ]) {
+      const added = await app.inject({
+        method: 'POST',
+        url: '/api/schemas/vendor/fields',
+        body: field,
+      });
+      expect(added.statusCode).toBe(201);
+    }
+
+    ({ app } = await restart());
+    const read = await app.inject({ method: 'GET', url: `/api/data/vendor/${created.id}` });
+    expect(read.json()).toMatchObject({ preferred: false, tier: null });
+
+    const replaced = await app.inject({
+      method: 'PUT',
+      url: `/api/data/vendor/${created.id}`,
+      body: { ...acme, tier: 'gold' },
+    });
+    expect(replaced.statusCode).toBe(200);
+
+    ({ app } = await restart());
+    const list = await app.inject({ method: 'GET', url: '/api/data/vendor' });
+    expect(list.json().items).toMatchObject([{ preferred: false, tier: 'gold' }]);
   });
 
   it('refuses to start when a stored field type no longer matches its column, and keeps the data', async () => {

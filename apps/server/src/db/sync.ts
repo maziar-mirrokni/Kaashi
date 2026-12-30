@@ -13,6 +13,9 @@ export const COLUMN_TYPES: Record<FieldType, string> = {
   number: 'double precision',
   boolean: 'boolean',
   date: 'date',
+  // The API checks values against the options; options can change without
+  // touching the table.
+  enum: 'text',
 };
 
 /** Column types of the system fields, as information_schema reports them. */

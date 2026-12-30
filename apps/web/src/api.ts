@@ -1,7 +1,13 @@
 // Calls to the Kaashi API (docs/api.md). Every error response is an RFC 9457
 // problem, turned into an ApiError here so pages can show its details.
 
-import type { FieldSchema, ObjectSchema, SchemaIssue } from '@kaashi/shared';
+import type {
+  DataRecord,
+  FieldSchema,
+  ObjectSchema,
+  RecordValues,
+  SchemaIssue,
+} from '@kaashi/shared';
 
 /** An RFC 9457 problem, as the API returns for every error. */
 export interface Problem {
@@ -19,6 +25,7 @@ export const PROBLEM_TYPES = {
   tableExists: 'https://kaashi.dev/problems/table-exists',
   fieldExists: 'https://kaashi.dev/problems/field-exists',
   unknownObject: 'https://kaashi.dev/problems/unknown-object',
+  recordNotFound: 'https://kaashi.dev/problems/record-not-found',
 } as const;
 
 export class ApiError extends Error {
@@ -77,6 +84,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 }
 
 const schemaUrl = (object: string) => `/api/schemas/${encodeURIComponent(object)}`;
+const dataUrl = (object: string) => `/api/data/${encodeURIComponent(object)}`;
 
 export const api = {
   health: () => request<{ status: string; version: string }>('GET', '/api/health'),
@@ -91,6 +99,15 @@ export const api = {
 
   addField: (object: string, field: unknown) =>
     request<FieldSchema>('POST', `${schemaUrl(object)}/fields`, field),
+
+  getRecord: (object: string, id: string) =>
+    request<DataRecord>('GET', `${dataUrl(object)}/${encodeURIComponent(id)}`),
+
+  createRecord: (object: string, values: RecordValues) =>
+    request<DataRecord>('POST', dataUrl(object), values),
+
+  replaceRecord: (object: string, id: string, values: RecordValues) =>
+    request<DataRecord>('PUT', `${dataUrl(object)}/${encodeURIComponent(id)}`, values),
 
   deleteField: (object: string, field: string) =>
     request<void>('DELETE', `${schemaUrl(object)}/fields/${encodeURIComponent(field)}`),

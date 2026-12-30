@@ -1,7 +1,14 @@
 // Renders pages with the app's providers and routes, against a fake schema
 // API kept in memory by a stubbed fetch.
 
-import { type FieldType, labelFromName, type ObjectSchema } from '@kaashi/shared';
+import {
+  type DataRecord,
+  type FieldType,
+  labelFromName,
+  type ObjectSchema,
+  readRecord,
+  validateRecord,
+} from '@kaashi/shared';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
@@ -12,6 +19,8 @@ const PROBLEMS = 'https://kaashi.dev/problems/';
 
 export interface FakeApi {
   schemas: Map<string, ObjectSchema>;
+  /** Records by object, then by id. */
+  records: Map<string, Map<string, DataRecord>>;
   /** Every request made, as "METHOD /path". */
   calls: string[];
   /** Request bodies, by "METHOD /path". */
@@ -31,7 +40,13 @@ interface Draft {
   formatVersion: 1;
   name: string;
   label?: string;
-  fields: { name: string; label?: string; type: FieldType; required?: boolean }[];
+  fields: {
+    name: string;
+    label?: string;
+    type: FieldType;
+    required?: boolean;
+    options?: { value: string; label?: string }[];
+  }[];
 }
 
 /** Fills in labels and `required` as the API does. */
@@ -40,9 +55,18 @@ function withDefaults(schema: Draft): ObjectSchema {
     ...schema,
     label: schema.label ?? labelFromName(schema.name),
     fields: schema.fields.map((field) => ({
-      ...field,
+      name: field.name,
+      type: field.type,
       label: field.label ?? labelFromName(field.name),
       required: field.required ?? false,
+      ...(field.options
+        ? {
+            options: field.options.map((option) => ({
+              value: option.value,
+              label: option.label ?? labelFromName(option.value),
+            })),
+          }
+        : {}),
     })),
   };
 }
@@ -53,7 +77,49 @@ export function fakeApi(initial: ObjectSchema[] = []): FakeApi {
   const calls: string[] = [];
   const bodies = new Map<string, unknown>();
 
+  const records = new Map<string, Map<string, DataRecord>>();
+  let nextId = 1;
+
+  const handleRecords = (method: string, path: string, body: unknown): Response => {
+    const [, , , object, id] = path.split('/').map(decodeURIComponent);
+    const schema = object === undefined ? undefined : schemas.get(object);
+    if (!schema || object === undefined) {
+      return problem(404, 'unknown-object', `There is no object named "${object}".`);
+    }
+    const stored = records.get(object) ?? new Map<string, DataRecord>();
+    records.set(object, stored);
+    const existing = id === undefined ? undefined : stored.get(id);
+    if (id !== undefined && !existing) {
+      return problem(
+        404,
+        'record-not-found',
+        `There is no ${schema.label} record with id "${id}".`,
+      );
+    }
+    if (method === 'GET') {
+      return existing
+        ? Response.json(readRecord(schema, existing))
+        : Response.json({ items: [...stored.values()] });
+    }
+    const result = validateRecord(schema, body);
+    if (!result.ok) {
+      return problem(400, 'validation-failed', 'Validation failed', result.issues);
+    }
+    const now = new Date(Date.UTC(2026, 11, 28, 9, nextId)).toISOString();
+    const record: DataRecord = existing
+      ? { ...existing, ...result.values, updated_at: now }
+      : {
+          id: `00000000-0000-7000-8000-${String(nextId++).padStart(12, '0')}`,
+          created_at: now,
+          updated_at: now,
+          ...result.values,
+        };
+    stored.set(record.id, record);
+    return Response.json(record, { status: existing ? 200 : 201 });
+  };
+
   const handle = (method: string, path: string, body: unknown): Response => {
+    if (path.startsWith('/api/data/')) return handleRecords(method, path, body);
     const [, , , object, , field] = path.split('/').map(decodeURIComponent);
     if (path === '/api/health') return Response.json({ status: 'ok', version: 'test' });
     if (path === '/api/schemas' && method === 'GET')
@@ -107,6 +173,7 @@ export function fakeApi(initial: ObjectSchema[] = []): FakeApi {
 
   return {
     schemas,
+    records,
     calls,
     bodies,
     respond: (call, response) => overrides.set(call, response),

@@ -6,6 +6,7 @@ import { NewObjectPage } from './pages/NewObjectPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ObjectPage } from './pages/ObjectPage';
 import { ObjectsPage } from './pages/ObjectsPage';
+import { RecordPage } from './pages/RecordPage';
 
 export const routes: RouteObject[] = [
   {
@@ -15,6 +16,8 @@ export const routes: RouteObject[] = [
       { path: 'objects', element: <ObjectsPage /> },
       { path: 'objects/new', element: <NewObjectPage /> },
       { path: 'objects/:object', element: <ObjectPage /> },
+      { path: 'data/:object/new', element: <RecordPage /> },
+      { path: 'data/:object/:id', element: <RecordPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

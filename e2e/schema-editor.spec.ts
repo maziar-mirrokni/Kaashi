@@ -33,7 +33,7 @@ test('creates an object with fields, changes its fields, and deletes it', async 
   await page.getByRole('button', { name: 'Add another field' }).click();
   const third = page.getByRole('group', { name: 'Field 3' });
   await third.getByLabel('Label').fill('Active');
-  await third.getByLabel('Type').selectOption({ label: 'Yes/No' });
+  await third.getByLabel('Type').selectOption({ label: 'Checkbox' });
 
   await page.getByRole('button', { name: 'Create object' }).click();
 
@@ -46,7 +46,7 @@ test('creates an object with fields, changes its fields, and deletes it', async 
     fields.getByRole('row', { name: /Company name company_name Text Yes/ }),
   ).toBeVisible();
   await expect(fields.getByRole('row', { name: /Rating rating Number No/ })).toBeVisible();
-  await expect(fields.getByRole('row', { name: /Active active Yes\/No No/ })).toBeVisible();
+  await expect(fields.getByRole('row', { name: /Active active Checkbox No/ })).toBeVisible();
 
   // The object is real: the server stored it and serves its records.
   const schema = await request.get(`/api/schemas/${name}`);
@@ -95,4 +95,51 @@ test('shows problems next to their inputs and sends nothing until they are fixed
   await expect(objectName).toHaveAccessibleDescription('Enter a name');
   await expect(page).toHaveURL('/objects/new');
   await expectNoAccessibilityViolations(page);
+});
+
+test('defines an enum field with its own options, and a checkbox', async ({ page, request }) => {
+  const suffix = uniqueSuffix();
+  const name = `review_${suffix}`;
+
+  await page.goto('/objects/new');
+  await page.getByLabel('Object label').fill(`Review ${suffix}`);
+
+  const first = page.getByRole('group', { name: 'Field 1' });
+  await first.getByLabel('Label').fill('Approved');
+  await first.getByLabel('Type').selectOption({ label: 'Enum' });
+  const options = first.getByRole('group', { name: 'Options' });
+  await options.getByRole('group', { name: 'Option 1' }).getByLabel('Option label').fill('Yes');
+  await options.getByRole('group', { name: 'Option 2' }).getByLabel('Option label').fill('No');
+  await options.getByRole('button', { name: 'Add option' }).click();
+  const third = options.getByRole('group', { name: 'Option 3' });
+  await third.getByLabel('Option label').fill('Not yet');
+  await third.getByLabel('Option value').fill('pending');
+
+  await page.getByRole('button', { name: 'Add another field' }).click();
+  const second = page.getByRole('group', { name: 'Field 2' });
+  await second.getByLabel('Label').fill('Reviewed');
+  await second.getByLabel('Type').selectOption({ label: 'Checkbox' });
+  await second.getByLabel('Required').check();
+
+  await page.getByRole('button', { name: 'Create object' }).click();
+  await expect(page).toHaveURL(`/objects/${name}`);
+  const fields = page.getByRole('table', { name: 'Fields' });
+  await expect(fields.getByRole('cell', { name: 'Enum: Yes, No, Not yet' })).toBeVisible();
+  await expect(fields.getByRole('cell', { name: 'Checkbox' })).toBeVisible();
+
+  const schema = await (await request.get(`/api/schemas/${name}`)).json();
+  expect(schema.fields).toEqual([
+    {
+      name: 'approved',
+      label: 'Approved',
+      type: 'enum',
+      required: false,
+      options: [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No' },
+        { value: 'pending', label: 'Not yet' },
+      ],
+    },
+    { name: 'reviewed', label: 'Reviewed', type: 'boolean', required: true },
+  ]);
 });

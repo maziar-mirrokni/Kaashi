@@ -274,3 +274,104 @@ describe('object page', () => {
     expect(await screen.findByText(/No objects yet/)).toBeInTheDocument();
   });
 });
+
+describe('enum fields in the schema editor', () => {
+  it('defines an enum field with its options, filling values in from labels', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderApp('/objects/new');
+
+    await user.type(await screen.findByLabelText('Object label'), 'Review');
+    const field = screen.getByRole('group', { name: 'Field 1' });
+    await user.type(within(field).getByLabelText('Label'), 'Decision');
+    await user.selectOptions(within(field).getByLabelText('Type'), 'Enum');
+
+    const options = within(field).getByRole('group', { name: 'Options' });
+    const first = within(options).getByRole('group', { name: 'Option 1' });
+    const second = within(options).getByRole('group', { name: 'Option 2' });
+    await user.type(within(first).getByLabelText('Option label'), 'Yes');
+    await user.type(within(second).getByLabelText('Option label'), 'No');
+    await user.click(within(options).getByRole('button', { name: 'Add option' }));
+    const third = within(options).getByRole('group', { name: 'Option 3' });
+    expect(within(third).getByLabelText('Option label')).toHaveFocus();
+    await user.type(within(third).getByLabelText('Option label'), 'Needs review');
+    expect(within(third).getByLabelText('Option value')).toHaveValue('needs_review');
+
+    await user.click(screen.getByRole('button', { name: 'Create object' }));
+
+    await waitFor(() =>
+      expect(api.bodies.get('POST /api/schemas')).toEqual({
+        formatVersion: 1,
+        name: 'review',
+        label: 'Review',
+        fields: [
+          {
+            name: 'decision',
+            label: 'Decision',
+            type: 'enum',
+            required: false,
+            options: [
+              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: 'No' },
+              { value: 'needs_review', label: 'Needs review' },
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
+  it('shows option problems next to the option', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderApp('/objects/new');
+
+    await user.type(await screen.findByLabelText('Object label'), 'Review');
+    const field = screen.getByRole('group', { name: 'Field 1' });
+    await user.type(within(field).getByLabelText('Label'), 'Decision');
+    await user.selectOptions(within(field).getByLabelText('Type'), 'Enum');
+    const options = within(field).getByRole('group', { name: 'Options' });
+    for (const option of within(options).getAllByRole('group')) {
+      await user.type(within(option).getByLabelText('Option label'), 'Yes');
+    }
+    await user.click(screen.getByRole('button', { name: 'Create object' }));
+
+    const second = within(options).getByRole('group', { name: 'Option 2' });
+    expect(within(second).getByLabelText('Option value')).toHaveAccessibleDescription(
+      'Duplicate option value "yes" (already used by option 1)',
+    );
+    expect(api.calls).not.toContain('POST /api/schemas');
+  });
+
+  it('shows enum options and checkboxes on the object page, with a link to a new record', async () => {
+    fakeApi([
+      {
+        formatVersion: 1,
+        name: 'review',
+        label: 'Review',
+        fields: [
+          {
+            name: 'decision',
+            label: 'Decision',
+            type: 'enum',
+            required: true,
+            options: [
+              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: 'No' },
+            ],
+          },
+          { name: 'urgent', label: 'Urgent', type: 'boolean', required: false },
+        ],
+      },
+    ]);
+    renderApp('/objects/review');
+
+    const table = await screen.findByRole('table', { name: 'Fields' });
+    expect(within(table).getByRole('cell', { name: 'Enum: Yes, No' })).toBeVisible();
+    expect(within(table).getByRole('cell', { name: 'Checkbox' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'New record' })).toHaveAttribute(
+      'href',
+      '/data/review/new',
+    );
+  });
+});

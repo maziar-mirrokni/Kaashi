@@ -25,7 +25,7 @@ with the [defaults](#labels) filled in.
     { "name": "name", "label": "Name", "type": "text", "required": true },
     { "name": "contact_email", "label": "Contact email", "type": "text" },
     { "name": "rating", "label": "Rating", "type": "number" },
-    { "name": "is_active", "label": "Active", "type": "boolean", "required": true },
+    { "name": "is_active", "label": "Active", "type": "boolean" },
     { "name": "since", "label": "Vendor since", "type": "date" }
   ]
 }
@@ -49,7 +49,8 @@ Send it to `POST /api/schemas` to create the object.
 | `name` | Yes | string | The field's name, used by the API and the database. See [Names](#names). Unique within the object. |
 | `label` | No | string | The name shown in the UI. Defaults to a label derived from `name`. |
 | `type` | Yes | string | The field type. See [Field types](#field-types). |
-| `required` | No | `true` or `false` | Whether every record must have a value. Defaults to `false`. |
+| `required` | No | `true` or `false` | Whether every record must have a value. Defaults to `false`. For a `boolean`, required means it must be `true` (checked). |
+| `options` | For `enum` only | array | The choices of an `enum` field, in the order shown. See [Enum options](#enum-options). Not allowed on other types. |
 
 ## Field types
 
@@ -57,13 +58,35 @@ Send it to `POST /api/schemas` to create the object.
 |---|---|
 | `text` | A string. |
 | `number` | A number. |
-| `boolean` | `true` or `false`. |
+| `boolean` | `true` or `false`: a checkbox. Never empty; unchecked is `false`. |
 | `date` | A calendar date. |
+| `enum` | One of the field's [options](#enum-options), stored as its value. |
 
 The values each type accepts in a record are defined in the
 [record API](api.md#sending-a-record). Later versions add more types, such as
 `status`, `reference` and `calculated`, and type-specific options such as
 minimum and maximum values.
+
+### Enum options
+
+An `enum` field lists its choices in `options`, at least one:
+
+```json
+{ "name": "approval", "type": "enum", "required": true,
+  "options": [
+    { "value": "yes", "label": "Yes" },
+    { "value": "no", "label": "No" },
+    { "value": "needs_review", "label": "Needs review" } ] }
+```
+
+| Property | Required | Type | Description |
+|---|---|---|---|
+| `value` | Yes | string | What a record stores. Follows the [name rules](#names). Unique within the field. |
+| `label` | No | string | What the UI shows. Defaults to a label derived from `value`, as for fields. |
+
+Records store the value, so a label can be renamed without changing any
+record. A yes/no question is an `enum` with two options; a `boolean` is a
+single checkbox.
 
 ## Names
 
@@ -102,7 +125,7 @@ document, as the `issues` of a [validation problem](api.md#errors):
 
 ```json
 [
-  { "path": "fields[1].type", "message": "unknown field type \"txt\"; expected one of text, number, boolean, date" },
+  { "path": "fields[1].type", "message": "unknown field type \"txt\"; expected one of text, number, boolean, date, enum" },
   { "path": "fields[2]", "message": "unknown property \"requird\"" },
   { "path": "fields[2].name", "message": "duplicate field name \"name\" (already used by fields[0])" }
 ]

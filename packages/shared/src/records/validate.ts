@@ -1,4 +1,4 @@
-import { describeValue, isJsonObject, unknownPropertiesMessage } from '../messages.js';
+import { describeValue, isJsonObject, quoteList, unknownPropertiesMessage } from '../messages.js';
 import type { FieldSchema, ObjectSchema } from '../schema/format.js';
 import type { SchemaIssue } from '../schema/validate.js';
 import { type FieldValue, type RecordValues, SYSTEM_FIELD_NAMES } from './record.js';
@@ -27,7 +27,6 @@ function checkValue(field: FieldSchema, value: unknown): string | undefined {
   switch (field.type) {
     case 'text':
       if (typeof value !== 'string') return `expected a string, got ${describeValue(value)}`;
-      if (field.required && value.trim() === '') return 'must not be empty';
       return undefined;
     case 'number':
       if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -42,7 +41,69 @@ function checkValue(field: FieldSchema, value: unknown): string | undefined {
         return `expected a date as YYYY-MM-DD, got ${describeValue(value)}`;
       }
       return undefined;
+    case 'enum': {
+      const values = (field.options ?? []).map((option) => option.value);
+      if (typeof value !== 'string' || !values.includes(value)) {
+        return `expected one of ${quoteList(values)}, got ${describeValue(value)}`;
+      }
+      return undefined;
+    }
   }
+}
+
+/**
+ * True when a field has no value: `null`, blank text, or an unchecked
+ * checkbox (`false`). A required field must not be empty.
+ */
+function isEmpty(field: FieldSchema, value: FieldValue): boolean {
+  if (value === null) return true;
+  if (field.type === 'text') return typeof value === 'string' && value.trim() === '';
+  if (field.type === 'boolean') return value === false;
+  return false;
+}
+
+/** The message for a required field left empty. */
+function requiredMessage(field: FieldSchema, value: FieldValue): string {
+  if (field.type === 'boolean') return 'must be true';
+  if (value !== null) return 'must not be empty';
+  return 'is required';
+}
+
+/**
+ * Whether a required field may be saved empty. This is the one place that
+ * decides it (ADR-0065), for the API and the web app alike.
+ *
+ * The rule is strict: a required field must have a value on every save. When
+ * a record is replaced, `existing` holds its stored value, so a lenient rule
+ * (a field that was already empty may stay empty) would only change this
+ * function.
+ */
+function mayLeaveRequiredEmpty(_field: FieldSchema, _existing: FieldValue | undefined): boolean {
+  return false;
+}
+
+/** What the record is checked for. */
+export interface RecordContext {
+  /** The stored values, when an existing record is being replaced. */
+  existing?: RecordValues;
+}
+
+/**
+ * A stored record's values as the API returns them: a checkbox (`boolean`)
+ * is never empty, so `null`, as in rows stored before the field was added,
+ * reads as `false`.
+ */
+export function readRecord<T extends Record<string, FieldValue>>(
+  schema: ObjectSchema,
+  record: T,
+): T {
+  const read: Record<string, FieldValue> = { ...record };
+  for (const field of schema.fields) {
+    if (field.type === 'boolean' && read[field.name] == null) {
+      read[field.name] = false;
+    }
+  }
+  return read as T;
 }
 
 /**
@@ -54,7 +115,11 @@ function checkValue(field: FieldSchema, value: unknown): string | undefined {
  * a record read from the API can be sent back unchanged. Any other property
  * the schema does not define is an error. Reports every problem found.
  */
-export function validateRecord(schema: ObjectSchema, body: unknown): RecordValidationResult {
+export function validateRecord(
+  schema: ObjectSchema,
+  body: unknown,
+  context: RecordContext = {},
+): RecordValidationResult {
   if (!isJsonObject(body)) {
     return {
       ok: false,
@@ -75,20 +140,28 @@ export function validateRecord(schema: ObjectSchema, body: unknown): RecordValid
   }
 
   for (const field of schema.fields) {
-    const value = Object.hasOwn(body, field.name) ? body[field.name] : undefined;
+    const sent = Object.hasOwn(body, field.name) ? body[field.name] : undefined;
+    // A checkbox is never empty: left out or null, it is unchecked.
+    const value = sent ?? (field.type === 'boolean' ? false : null);
 
-    if (value === undefined || value === null) {
-      if (field.required) issues.push({ path: field.name, message: 'is required' });
-      values[field.name] = null;
+    if (value !== null) {
+      const message = checkValue(field, value);
+      if (message !== undefined) {
+        issues.push({ path: field.name, message });
+        continue;
+      }
+    }
+
+    const checked = value as FieldValue;
+    if (
+      field.required &&
+      isEmpty(field, checked) &&
+      !mayLeaveRequiredEmpty(field, context.existing?.[field.name])
+    ) {
+      issues.push({ path: field.name, message: requiredMessage(field, checked) });
       continue;
     }
-
-    const message = checkValue(field, value);
-    if (message === undefined) {
-      values[field.name] = value as FieldValue;
-    } else {
-      issues.push({ path: field.name, message });
-    }
+    values[field.name] = checked;
   }
 
   return issues.length > 0 ? { ok: false, issues } : { ok: true, values };

@@ -60,6 +60,14 @@ const labelSchema = z
   .trim()
   .min(1, { error: 'must not be empty' });
 
+const optionSchema = z.strictObject(
+  {
+    value: nameSchema,
+    label: labelSchema.optional(),
+  },
+  { error: objectError('an option object') },
+);
+
 const fieldSchema = z.strictObject(
   {
     name: nameSchema,
@@ -71,6 +79,10 @@ const fieldSchema = z.strictObject(
           : `unknown field type ${JSON.stringify(issue.input)}; expected one of ${FIELD_TYPES.join(', ')}`,
     }),
     required: z.boolean({ error: typeError('true or false') }).optional(),
+    options: z
+      .array(optionSchema, { error: typeError('an array of options') })
+      .min(1, { error: 'must contain at least one option' })
+      .optional(),
   },
   { error: objectError('a field object') },
 );
@@ -129,6 +141,47 @@ function checkFieldNames(data: unknown): { path: PathSegment[]; message: string 
   return issues;
 }
 
+/**
+ * Options belong to `enum` fields only: an `enum` field needs them, other
+ * types must not have them, and option values are unique within a field.
+ */
+function checkOptions(data: unknown): { path: PathSegment[]; message: string }[] {
+  if (!isJsonObject(data) || !Array.isArray(data.fields)) return [];
+
+  const issues: { path: PathSegment[]; message: string }[] = [];
+  data.fields.forEach((field: unknown, index) => {
+    if (!isJsonObject(field) || typeof field.type !== 'string') return;
+    const path = ['fields', index, 'options'];
+
+    if (field.type !== 'enum') {
+      if (field.options !== undefined) {
+        issues.push({ path, message: 'only enum fields have options' });
+      }
+      return;
+    }
+    if (field.options === undefined) {
+      issues.push({ path, message: 'is required for an enum field' });
+      return;
+    }
+    if (!Array.isArray(field.options)) return;
+
+    const firstIndexByValue = new Map<string, number>();
+    field.options.forEach((option: unknown, optionIndex) => {
+      if (!isJsonObject(option) || typeof option.value !== 'string') return;
+      const firstIndex = firstIndexByValue.get(option.value);
+      if (firstIndex === undefined) {
+        firstIndexByValue.set(option.value, optionIndex);
+      } else {
+        issues.push({
+          path: [...path, optionIndex, 'value'],
+          message: `duplicate option value "${option.value}" (already used by options[${firstIndex}])`,
+        });
+      }
+    });
+  });
+  return issues;
+}
+
 // --- Paths -----------------------------------------------------------------
 
 /** Formats a path as `fields[2].type`. */
@@ -145,7 +198,16 @@ export function formatPath(path: readonly PropertyKey[]): string {
 }
 
 // Issues are listed in the order properties appear in a schema document.
-const PROPERTY_ORDER = ['formatVersion', 'name', 'label', 'type', 'required', 'fields'];
+const PROPERTY_ORDER = [
+  'formatVersion',
+  'name',
+  'value',
+  'label',
+  'type',
+  'required',
+  'options',
+  'fields',
+];
 
 function segmentRank(segment: PropertyKey): number {
   const rank = PROPERTY_ORDER.indexOf(String(segment));
@@ -179,6 +241,7 @@ export function validateObjectSchema(data: unknown): ValidationResult {
   const found: { path: readonly PropertyKey[]; message: string }[] = [
     ...(parsed.success ? [] : parsed.error.issues),
     ...checkFieldNames(data),
+    ...checkOptions(data),
   ];
 
   if (!parsed.success || found.length > 0) {
@@ -201,6 +264,14 @@ export function validateObjectSchema(data: unknown): ValidationResult {
         label: field.label ?? labelFromName(field.name),
         type: field.type,
         required: field.required ?? false,
+        ...(field.options
+          ? {
+              options: field.options.map((option) => ({
+                value: option.value,
+                label: option.label ?? labelFromName(option.value),
+              })),
+            }
+          : {}),
       })),
     },
   };

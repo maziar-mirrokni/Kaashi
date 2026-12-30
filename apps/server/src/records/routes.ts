@@ -1,7 +1,14 @@
 // The generated record API: one set of routes serves every object, looking up
 // the object's schema on each request. See docs/api.md.
 
-import { type ObjectSchema, type RecordValues, validateRecord } from '@kaashi/shared';
+import {
+  type DataRecord,
+  type ObjectSchema,
+  type RecordContext,
+  type RecordValues,
+  readRecord,
+  validateRecord,
+} from '@kaashi/shared';
 import type { FastifyInstance } from 'fastify';
 import { PROBLEM_TYPES, ProblemError } from '../problems.js';
 import type { RecordStore } from './store.js';
@@ -47,8 +54,8 @@ export function registerRecordRoutes(app: FastifyInstance, options: RecordRoutes
     });
   }
 
-  function valuesOf(schema: ObjectSchema, body: unknown): RecordValues {
-    const result = validateRecord(schema, body);
+  function valuesOf(schema: ObjectSchema, body: unknown, context?: RecordContext): RecordValues {
+    const result = validateRecord(schema, body, context);
     if (result.ok) return result.values;
     const count = result.issues.length;
     throw new ProblemError({
@@ -60,31 +67,43 @@ export function registerRecordRoutes(app: FastifyInstance, options: RecordRoutes
     });
   }
 
+  /** A stored record's schema field values, as the validator compares them. */
+  function storedValues(schema: ObjectSchema, record: DataRecord): RecordValues {
+    const read = readRecord(schema, record);
+    return Object.fromEntries(schema.fields.map((field) => [field.name, read[field.name] ?? null]));
+  }
+
   app.get<{ Params: ObjectParams }>(`${BASE}/:object`, async (request) => {
     const schema = schemaOf(request.params.object);
-    return { items: await store.list(schema.name) };
+    const records = await store.list(schema.name);
+    return { items: records.map((record) => readRecord(schema, record)) };
   });
 
   app.post<{ Params: ObjectParams }>(`${BASE}/:object`, async (request, reply) => {
     const schema = schemaOf(request.params.object);
     const record = await store.create(schema.name, valuesOf(schema, request.body));
-    return reply.code(201).header('location', `${BASE}/${schema.name}/${record.id}`).send(record);
+    return reply
+      .code(201)
+      .header('location', `${BASE}/${schema.name}/${record.id}`)
+      .send(readRecord(schema, record));
   });
 
   app.get<{ Params: RecordParams }>(`${BASE}/:object/:id`, async (request) => {
     const schema = schemaOf(request.params.object);
     const record = await store.get(schema.name, request.params.id);
     if (!record) throw recordNotFound(schema, request.params.id);
-    return record;
+    return readRecord(schema, record);
   });
 
   app.put<{ Params: RecordParams }>(`${BASE}/:object/:id`, async (request) => {
     const schema = schemaOf(request.params.object);
     const { id } = request.params;
-    if (!(await store.get(schema.name, id))) throw recordNotFound(schema, id);
-    const record = await store.replace(schema.name, id, valuesOf(schema, request.body));
+    const existing = await store.get(schema.name, id);
+    if (!existing) throw recordNotFound(schema, id);
+    const values = valuesOf(schema, request.body, { existing: storedValues(schema, existing) });
+    const record = await store.replace(schema.name, id, values);
     if (!record) throw recordNotFound(schema, id);
-    return record;
+    return readRecord(schema, record);
   });
 
   app.delete<{ Params: RecordParams }>(`${BASE}/:object/:id`, async (request, reply) => {

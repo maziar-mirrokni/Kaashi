@@ -109,8 +109,9 @@ development machine, so the Docker job may be the only place the image is
 built. Biome does not format Markdown files.
 
 Layout: `apps/server` (Fastify API), `apps/web` (React, Vite and MUI: the
-schema editor; pages in `src/pages`, API calls in `src/api.ts` and
-`src/queries.ts`), `e2e` (Playwright end-to-end tests, started by
+schema editor and record forms; pages in `src/pages`, the generated record
+form in `src/records` (one input per field type in `FieldInput.tsx`), API
+calls in `src/api.ts` and `src/queries.ts`), `e2e` (Playwright end-to-end tests, started by
 `e2e/serve.mjs`; config in `playwright.config.ts`),
 `packages/shared` (code shared by both), `docs/schema-format.md` (the schema
 format spec; keep it in sync with `packages/shared/src/schema/`),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isCalendarDate,
   type ObjectSchema,
+  readRecord,
   type SchemaIssue,
   validateObjectSchema,
   validateRecord,
@@ -20,7 +21,7 @@ const vendor = schemaOf({
     { name: 'name', type: 'text', required: true },
     { name: 'contact_email', type: 'text' },
     { name: 'rating', type: 'number' },
-    { name: 'is_active', type: 'boolean', required: true },
+    { name: 'is_active', type: 'boolean' },
     { name: 'since', type: 'date' },
   ],
 });
@@ -98,10 +99,8 @@ describe('validateRecord: invalid records', () => {
   });
 
   it('reports missing and null required fields', () => {
-    expect(issuesOf({ name: null })).toEqual([
-      { path: 'name', message: 'is required' },
-      { path: 'is_active', message: 'is required' },
-    ]);
+    expect(issuesOf({ name: null })).toEqual([{ path: 'name', message: 'is required' }]);
+    expect(issuesOf({})).toEqual([{ path: 'name', message: 'is required' }]);
   });
 
   it('rejects blank required text', () => {
@@ -142,7 +141,6 @@ describe('validateRecord: invalid records', () => {
       '',
       'name',
       'rating',
-      'is_active',
     ]);
   });
 });
@@ -158,4 +156,103 @@ describe('isCalendarDate', () => {
       expect(isCalendarDate(value)).toBe(false);
     },
   );
+});
+
+describe('validateRecord: checkboxes (boolean)', () => {
+  const terms = schemaOf({
+    formatVersion: 1,
+    name: 'request',
+    fields: [
+      { name: 'title', type: 'text' },
+      { name: 'urgent', type: 'boolean' },
+      { name: 'terms_accepted', type: 'boolean', required: true },
+    ],
+  });
+
+  it('stores an unchecked optional checkbox as false, never null', () => {
+    for (const urgent of [undefined, null, false]) {
+      const result = validateRecord(terms, { urgent, terms_accepted: true });
+      expect(result.ok && result.values.urgent).toBe(false);
+    }
+  });
+
+  it('requires a required checkbox to be checked', () => {
+    expect(issuesOf({ terms_accepted: false }, terms)).toEqual([
+      { path: 'terms_accepted', message: 'must be true' },
+    ]);
+    expect(issuesOf({}, terms)).toEqual([{ path: 'terms_accepted', message: 'must be true' }]);
+    expect(validateRecord(terms, { terms_accepted: true }).ok).toBe(true);
+  });
+});
+
+describe('validateRecord: enum fields', () => {
+  const review = schemaOf({
+    formatVersion: 1,
+    name: 'review',
+    fields: [
+      {
+        name: 'decision',
+        type: 'enum',
+        required: true,
+        options: [
+          { value: 'yes' },
+          { value: 'no' },
+          { value: 'needs_review', label: 'Needs review' },
+        ],
+      },
+      { name: 'priority', type: 'enum', options: [{ value: 'low' }, { value: 'high' }] },
+    ],
+  });
+
+  it('accepts an option value, and null for an optional enum', () => {
+    expect(validateRecord(review, { decision: 'needs_review' })).toEqual({
+      ok: true,
+      values: { decision: 'needs_review', priority: null },
+    });
+  });
+
+  it('rejects a value that is not an option', () => {
+    expect(issuesOf({ decision: 'Yes', priority: 2 }, review)).toEqual([
+      {
+        path: 'decision',
+        message: 'expected one of "yes", "no", "needs_review", got the string "Yes"',
+      },
+      { path: 'priority', message: 'expected one of "low", "high", got the number 2' },
+    ]);
+  });
+
+  it('requires a value for a required enum', () => {
+    expect(issuesOf({ decision: null }, review)).toEqual([
+      { path: 'decision', message: 'is required' },
+    ]);
+  });
+});
+
+describe('validateRecord: replacing a stored record', () => {
+  it('still requires every required field when the stored record had it empty (strict rule)', () => {
+    const existing = {
+      name: null,
+      contact_email: null,
+      rating: null,
+      is_active: false,
+      since: null,
+    };
+    expect(issuesOf({ rating: 3 }, vendor)).toEqual([{ path: 'name', message: 'is required' }]);
+    const result = validateRecord(vendor, { rating: 3 }, { existing });
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe('readRecord', () => {
+  it('reads an empty checkbox as false and leaves other values alone', () => {
+    const record = {
+      id: 'x',
+      name: 'Acme',
+      contact_email: null,
+      rating: null,
+      is_active: null,
+      since: null,
+    };
+    expect(readRecord(vendor, record)).toEqual({ ...record, is_active: false });
+  });
 });

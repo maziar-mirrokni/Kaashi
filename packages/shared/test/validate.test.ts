@@ -171,7 +171,7 @@ describe('validateObjectSchema: invalid schemas', () => {
       { path: 'fields[0].type', message: 'is required' },
       {
         path: 'fields[1].type',
-        message: 'unknown field type "txt"; expected one of text, number, boolean, date',
+        message: 'unknown field type "txt"; expected one of text, number, boolean, date, enum',
       },
     ]);
   });
@@ -236,6 +236,87 @@ describe('validateObjectSchema: invalid schemas', () => {
       'name',
       'fields[1].name',
       'fields[1].type',
+    ]);
+  });
+});
+
+describe('validateObjectSchema: enum fields', () => {
+  const withField = (field: unknown) => ({
+    formatVersion: 1,
+    name: 'review',
+    fields: [field],
+  });
+
+  it('accepts options and derives missing labels from values', () => {
+    const result = validateObjectSchema(
+      withField({
+        name: 'decision',
+        type: 'enum',
+        options: [{ value: 'yes' }, { value: 'needs_review', label: 'Needs a second look' }],
+      }),
+    );
+
+    expect(result.ok && result.schema.fields[0]).toEqual({
+      name: 'decision',
+      label: 'Decision',
+      type: 'enum',
+      required: false,
+      options: [
+        { value: 'yes', label: 'Yes' },
+        { value: 'needs_review', label: 'Needs a second look' },
+      ],
+    });
+  });
+
+  it('gives other field types no options property', () => {
+    const result = validateObjectSchema(withField({ name: 'title', type: 'text' }));
+    expect(result.ok && result.schema.fields[0]).toEqual({
+      name: 'title',
+      label: 'Title',
+      type: 'text',
+      required: false,
+    });
+  });
+
+  it.each([
+    [{ name: 'decision', type: 'enum' }, 'fields[0].options', 'is required for an enum field'],
+    [
+      { name: 'decision', type: 'enum', options: [] },
+      'fields[0].options',
+      'must contain at least one option',
+    ],
+    [
+      { name: 'title', type: 'text', options: [{ value: 'a' }] },
+      'fields[0].options',
+      'only enum fields have options',
+    ],
+  ])('rejects %j', (field, path, message) => {
+    const result = validateObjectSchema(withField(field));
+    expect(result.ok ? [] : result.issues).toEqual([{ path, message }]);
+  });
+
+  it('reports invalid and duplicate option values with their paths', () => {
+    const result = validateObjectSchema(
+      withField({
+        name: 'decision',
+        type: 'enum',
+        options: [{ value: 'yes' }, { value: 'Yes!' }, { value: 'yes', label: '' }, { valu: 'x' }],
+      }),
+    );
+
+    expect(result.ok ? [] : result.issues).toEqual([
+      {
+        path: 'fields[0].options[1].value',
+        message:
+          '"Yes!" is not a valid name: use lowercase letters, digits and underscores, starting with a letter',
+      },
+      {
+        path: 'fields[0].options[2].value',
+        message: 'duplicate option value "yes" (already used by options[0])',
+      },
+      { path: 'fields[0].options[2].label', message: 'must not be empty' },
+      { path: 'fields[0].options[3]', message: 'unknown property "valu"' },
+      { path: 'fields[0].options[3].value', message: 'is required' },
     ]);
   });
 });

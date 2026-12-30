@@ -21,7 +21,9 @@ delete records, with validation against the schema. Schemas and records are
 stored in PostgreSQL, in a table per object that Kaashi creates and changes
 itself. The web app has a schema editor: it lists the objects, defines a new
 object and its fields without any JSON, adds and deletes fields, and deletes
-objects. Forms and lists for records come next.
+objects. Each object gets a form, generated from its schema, to create and
+edit records: text, numbers, dates, checkboxes and enums (a choice from a list
+you define, such as Yes / No). A list of each object's records comes next.
 
 Progress is tracked story by story in [BACKLOG.md](BACKLOG.md):
 
@@ -65,7 +67,8 @@ backend is running. The API itself listens on
 <http://127.0.0.1:3000>; try <http://127.0.0.1:3000/api/health>.
 
 A new database has no objects. Define one in the web app (**Objects**, then
-**New object**), or through the API. For example, to define a vendor object,
+**New object**), then add records with **New record** on the object's page.
+Or use the API. For example, to define a vendor object,
 then create a vendor:
 
 ```sh
@@ -73,7 +76,7 @@ curl -X POST http://127.0.0.1:3000/api/schemas \
   -H "Content-Type: application/json" \
   -d '{"formatVersion": 1, "name": "vendor", "fields": [
         {"name": "name", "type": "text", "required": true},
-        {"name": "is_active", "type": "boolean", "required": true}]}'
+        {"name": "is_active", "type": "boolean"}]}'
 
 curl -X POST http://127.0.0.1:3000/api/data/vendor \
   -H "Content-Type: application/json" \

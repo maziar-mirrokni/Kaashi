@@ -196,11 +196,7 @@ export function NewObjectPage() {
                       id={`field-${row.key}`}
                       value={row.draft}
                       onChange={(draft) => updateField(row.key, draft)}
-                      errors={{
-                        label: errors.get(`${path}.label`),
-                        name: errors.get(`${path}.name`),
-                        type: errors.get(`${path}.type`),
-                      }}
+                      errors={(fieldPath) => errors.get(`${path}.${fieldPath}`)}
                     />
                     {errors.has(path) && (
                       <Alert severity="error" sx={{ mt: 2 }}>

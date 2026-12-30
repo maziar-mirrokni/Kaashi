@@ -40,7 +40,7 @@ response=$(curl -sS -w '\n%{http_code}' -X POST "$BASE_URL/api/schemas" \
   -H 'Content-Type: application/json' \
   -d '{"formatVersion": 1, "name": "vendor", "fields": [
         {"name": "name", "type": "text", "required": true},
-        {"name": "is_active", "type": "boolean", "required": true},
+        {"name": "is_active", "type": "boolean"},
         {"name": "since", "type": "date"}]}')
 status=$(echo "$response" | tail -n 1)
 if [ "$status" != 201 ] && ! echo "$response" | grep -q 'problems/object-exists'; then
