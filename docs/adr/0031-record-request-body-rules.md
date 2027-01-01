@@ -44,6 +44,10 @@ value rules:
 * `PUT` replaces the whole record: optional fields left out become `null`.
 * Values are stored exactly as sent; text is not trimmed.
 
+ADR-0062 later changed the rules for `boolean` fields: they are never empty
+(missing means `false`), and a required boolean must be `true`. ADR-0063
+and ADR-0068 added the `choice` and `multi_choice` types.
+
 ### Consequences
 
 * Good, because a typo such as `"nmae"` is rejected instead of silently lost.

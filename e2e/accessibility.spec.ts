@@ -135,7 +135,7 @@ test('no page scrolls sideways on a laptop screen', async ({ page, request }) =>
   });
   await page.setViewportSize({ width: 1024, height: 768 });
 
-  for (const path of ['/objects', '/objects/new', `/objects/${name}`]) {
+  for (const path of ['/objects', '/objects/new', `/objects/${name}`, `/data/${name}/new`]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(

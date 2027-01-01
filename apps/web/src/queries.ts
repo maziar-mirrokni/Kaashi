@@ -1,6 +1,7 @@
-// TanStack Query hooks for the schema API (ADR-0058). Every change refreshes
-// the cached objects, so each page shows what the server has.
+// TanStack Query hooks for the schema and record APIs (ADR-0058). Every change
+// refreshes the cached data it affects, so each page shows what the server has.
 
+import type { DataRecord, RecordValues } from '@kaashi/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 
@@ -8,6 +9,8 @@ export const queryKeys = {
   health: ['health'] as const,
   objects: ['schemas'] as const,
   object: (name: string) => ['schemas', name] as const,
+  records: (object: string) => ['records', object] as const,
+  record: (object: string, id: string) => ['records', object, id] as const,
 };
 
 export function useHealth() {
@@ -57,5 +60,26 @@ export function useDeleteField(object: string) {
   return useMutation({
     mutationFn: (field: string) => api.deleteField(object, field),
     onSuccess: refresh,
+  });
+}
+
+export function useRecord(object: string, id: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.record(object, id),
+    queryFn: () => api.getRecord(object, id),
+    enabled,
+  });
+}
+
+/** Creates or replaces a record, then caches the saved record and refreshes the object's records. */
+export function useSaveRecord(object: string, id?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: RecordValues) =>
+      id === undefined ? api.createRecord(object, values) : api.replaceRecord(object, id, values),
+    onSuccess: (record: DataRecord) => {
+      queryClient.setQueryData(queryKeys.record(object, record.id), record);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.records(object), exact: true });
+    },
   });
 }

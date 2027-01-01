@@ -29,11 +29,11 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import { ApiError, PROBLEM_TYPES } from '../api';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
 import {
+  describeType,
   emptyField,
   type FieldDraft,
   FieldInputs,
   fieldDocument,
-  TYPE_LABELS,
 } from '../components/FieldInputs';
 import { Notice, type NoticeState } from '../components/Notice';
 import { issuesByPath } from '../names';
@@ -107,17 +107,27 @@ function ObjectDetails({ schema }: { schema: ObjectSchema }) {
             {schema.name}
           </Typography>
         </Box>
-        <Button
-          color="error"
-          variant="outlined"
-          startIcon={<DeleteOutlined />}
-          onClick={() => {
-            deleteObject.reset();
-            setObjectDialogOpen(true);
-          }}
-        >
-          Delete object
-        </Button>
+        <Stack direction="row" spacing={2}>
+          <Button
+            component={RouterLink}
+            to={`/data/${schema.name}/new`}
+            variant="contained"
+            startIcon={<AddOutlined />}
+          >
+            New record
+          </Button>
+          <Button
+            color="error"
+            variant="outlined"
+            startIcon={<DeleteOutlined />}
+            onClick={() => {
+              deleteObject.reset();
+              setObjectDialogOpen(true);
+            }}
+          >
+            Delete object
+          </Button>
+        </Stack>
       </Stack>
       <Notice />
 
@@ -145,7 +155,7 @@ function ObjectDetails({ schema }: { schema: ObjectSchema }) {
                 <TableRow key={field.name}>
                   <TableCell>{field.label}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace' }}>{field.name}</TableCell>
-                  <TableCell>{TYPE_LABELS[field.type]}</TableCell>
+                  <TableCell>{describeType(field)}</TableCell>
                   <TableCell>{field.required ? 'Yes' : 'No'}</TableCell>
                   <TableCell align="right">
                     <IconButton
@@ -278,11 +288,7 @@ function AddFieldForm({ schema }: { schema: ObjectSchema }) {
           id="new-field"
           value={draft}
           onChange={setDraft}
-          errors={{
-            label: errors.get('label'),
-            name: errors.get('name'),
-            type: errors.get('type'),
-          }}
+          errors={(path) => errors.get(path)}
           disabled={addField.isPending}
         />
         {[errors.get(''), formError].filter(Boolean).map((message) => (

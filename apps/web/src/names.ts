@@ -18,14 +18,19 @@ export function nameFromLabel(label: string): string {
     .replace(/_+$/, '');
 }
 
-/** Rewrites a validator message for people: `fields[0]` becomes "field 1". */
+/**
+ * Rewrites a validator message for people: `fields[0]` becomes "field 1" and
+ * `options[0]` "option 1".
+ */
 export function readableMessage(message: string): string {
-  const text = message.replace(
-    /fields\[(\d+)\]/g,
-    (_, index: string) => `field ${Number(index) + 1}`,
-  );
+  const text = message
+    .replace(/fields\[(\d+)\]/g, (_, index: string) => `field ${Number(index) + 1}`)
+    .replace(/options\[(\d+)\]/g, (_, index: string) => `option ${Number(index) + 1}`);
   if (text.startsWith('"" is not a valid name')) {
     return 'Enter a name';
+  }
+  if (text === 'must be true') {
+    return 'This must be checked';
   }
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -20,7 +20,7 @@ const vendor = schemaOf({
     { name: 'name', label: 'Name', type: 'text', required: true },
     { name: 'contact_email', label: 'Contact email', type: 'text' },
     { name: 'rating', label: 'Rating', type: 'number' },
-    { name: 'is_active', label: 'Active', type: 'boolean', required: true },
+    { name: 'is_active', label: 'Active', type: 'boolean', required: false },
     { name: 'since', label: 'Vendor since', type: 'date' },
   ],
 });
@@ -96,7 +96,13 @@ describe('POST /api/data/:object', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/data/vendor',
-      body: { name: '', rating: 'high', since: '2026-02-30', website: 'acme.example' },
+      body: {
+        name: '',
+        rating: 'high',
+        is_active: 'yes',
+        since: '2026-02-30',
+        website: 'acme.example',
+      },
     });
 
     expect(response.statusCode).toBe(400);
@@ -110,7 +116,7 @@ describe('POST /api/data/:object', () => {
         { path: '', message: 'unknown property "website"' },
         { path: 'name', message: 'must not be empty' },
         { path: 'rating', message: 'expected a number, got the string "high"' },
-        { path: 'is_active', message: 'is required' },
+        { path: 'is_active', message: 'expected true or false, got the string "yes"' },
         { path: 'since', message: 'expected a date as YYYY-MM-DD, got the string "2026-02-30"' },
       ],
     });
@@ -371,6 +377,99 @@ describe('unknown objects and routes', () => {
       type: 'about:blank',
       title: 'Internal Server Error',
       status: 500,
+    });
+  });
+});
+
+describe('checkbox and choice fields', () => {
+  const request = schemaOf({
+    formatVersion: 1,
+    name: 'request',
+    fields: [
+      { name: 'title', type: 'text', required: true },
+      { name: 'urgent', type: 'boolean' },
+      { name: 'terms_accepted', type: 'boolean', required: true },
+      {
+        name: 'decision',
+        type: 'choice',
+        options: [{ value: 'yes' }, { value: 'no' }, { value: 'needs_review' }],
+      },
+      {
+        name: 'departments',
+        type: 'multi_choice',
+        options: [{ value: 'it' }, { value: 'finance' }],
+      },
+    ],
+  });
+
+  beforeEach(async () => {
+    await app.close();
+    app = buildApp({ schemas: new Map([['request', request]]), store: new MemoryRecordStore() });
+  });
+
+  it('stores an unchecked checkbox as false and an empty choice as null', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/data/request',
+      body: { title: 'Chairs', terms_accepted: true },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      title: 'Chairs',
+      urgent: false,
+      terms_accepted: true,
+      decision: null,
+      departments: [],
+    });
+  });
+
+  it('rejects an unchecked required checkbox and a value that is not an option', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/data/request',
+      body: { title: 'Chairs', terms_accepted: false, decision: 'maybe', departments: ['hr'] },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().issues).toEqual([
+      { path: 'terms_accepted', message: 'must be true' },
+      {
+        path: 'decision',
+        message: 'expected one of "yes", "no", "needs_review", got the string "maybe"',
+      },
+      {
+        path: 'departments',
+        message: 'expected each value to be one of "it", "finance", got the string "hr"',
+      },
+    ]);
+  });
+
+  it('accepts an option value on replace', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/data/request',
+      body: { title: 'Chairs', terms_accepted: true },
+    });
+    const { id } = created.json<DataRecord>();
+
+    const replaced = await app.inject({
+      method: 'PUT',
+      url: `/api/data/request/${id}`,
+      body: {
+        title: 'Chairs',
+        terms_accepted: true,
+        decision: 'needs_review',
+        urgent: true,
+        departments: ['finance', 'it'],
+      },
+    });
+
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.json()).toMatchObject({
+      decision: 'needs_review',
+      urgent: true,
+      departments: ['it', 'finance'],
     });
   });
 });

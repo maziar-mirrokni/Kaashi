@@ -8,11 +8,14 @@ export {
 } from './records/record.js';
 export {
   isCalendarDate,
+  type RecordContext,
   type RecordValidationResult,
+  readRecord,
   validateRecord,
 } from './records/validate.js';
 
 export {
+  type ChoiceOption,
   FIELD_TYPES,
   type FieldSchema,
   type FieldType,
@@ -20,6 +23,7 @@ export {
   MAX_NAME_LENGTH,
   NAME_PATTERN,
   type ObjectSchema,
+  OPTION_FIELD_TYPES,
   RESERVED_FIELD_NAMES,
 } from './schema/format.js';
 export { labelFromName } from './schema/labels.js';

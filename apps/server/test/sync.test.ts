@@ -95,7 +95,7 @@ describe.each(testEngines)('syncTables on $name', (engine) => {
     const changed = withFields(vendor, [
       ...vendor.fields,
       { name: 'since', label: 'Since', type: 'date', required: false },
-      { name: 'is_active', label: 'Active', type: 'boolean', required: true },
+      { name: 'is_active', label: 'Active', type: 'boolean', required: false },
     ]);
     const report = await syncTables(db, schemaMap(changed));
 

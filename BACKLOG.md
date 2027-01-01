@@ -166,18 +166,26 @@ generated from a schema, not hand-coded per-object.
   end-to-end tests, with axe accessibility checks, run in CI.
 
 ### V1-10: Dynamic form renderer
-- **Status:** [ ]
-- **Completed:**
-- **Size:** M
+- **Status:** [x]
+- **Completed:** 2026-12-29
+- **Size:** L
 - **Depends on:** V1-05, V1-09
 - **Description:** Given an object schema, auto-render a create/edit form by
-  mapping field types to input components.
+  mapping field types to input components. Adds choice and multiple-choice
+  field types (options the schema defines), and makes booleans checkboxes.
 - **Acceptance criteria:**
-  - [ ] Form renders correctly for at least 3 different field types
-  - [ ] Submitting the form creates/updates a record via the API
-  - [ ] End-to-end test covers creating and editing a record through the form
-  - [ ] Pages are keyboard-navigable, and every input has a label
-- **Notes:**
+  - [x] Form renders correctly for at least 3 different field types
+  - [x] Submitting the form creates/updates a record via the API
+  - [x] End-to-end test covers creating and editing a record through the form
+  - [x] Pages are keyboard-navigable, and every input has a label
+  - [x] A choice field with custom options can be defined in the schema
+    editor and filled in on the form
+  - [x] A multiple-choice field can be defined in the schema editor and filled
+    in on the form, with several options chosen
+  - [x] A required checkbox must be checked before a record can be saved
+- **Notes:** Record forms at /data/{object}/new and /data/{object}/{id}, one
+  input per field type; choice, multiple-choice and checkbox fields in the
+  schema, API and schema editor; a warning before leaving unsaved changes.
 
 ### V1-11: Dynamic list/table view
 - **Status:** [ ]
@@ -559,9 +567,9 @@ bottom; stop at any point and the demo is still coherent.
 
 ## Progress tracking
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 | Epic | Total stories | Done | Remaining | Remaining by size |
 |---|---|---|---|---|
-| V1 | 21 | 9 | 12 | 0 S · 8 M · 4 L |
+| V1 | 21 | 10 | 11 | 0 S · 7 M · 4 L |
 | V2 | 14 | 0 | 14 | 1 S · 8 M · 5 L |

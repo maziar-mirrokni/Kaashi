@@ -2,8 +2,11 @@
 
 import { RESERVED_FIELD_NAMES } from '../schema/format.js';
 
-/** A field's value in a record. Empty fields are `null`. */
-export type FieldValue = string | number | boolean | null;
+/**
+ * A field's value in a record. Empty fields are `null`; a `multi_choice` field
+ * holds an array of option values.
+ */
+export type FieldValue = string | number | boolean | null | string[];
 
 /** The values of a record's schema fields, keyed by field name. */
 export type RecordValues = Record<string, FieldValue>;

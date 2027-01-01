@@ -37,7 +37,7 @@ supersedes the old one.
 | [0028](0028-reserve-underscore-prefix-for-system-fields.md) | Reserve names starting with an underscore for future system fields | Accepted | V1-04 |
 | [0029](0029-uuid-v7-ids-and-iso-timestamps.md) | Identify records with UUID v7 and timestamp them in ISO 8601 UTC | Accepted | V1-04 |
 | [0030](0030-use-uuid-package-for-v7-ids.md) | Generate UUID v7 ids with the uuid package | Accepted | V1-04 |
-| [0031](0031-record-request-body-rules.md) | Rules for record values in create and replace requests | Accepted | V1-04 |
+| [0031](0031-record-request-body-rules.md) | Rules for record values in create and replace requests | Accepted; boolean rules superseded by 0062 | V1-04 |
 | [0032](0032-shared-record-validator.md) | Validate records with a shared validator instead of Fastify's JSON Schema validation | Accepted | V1-04 |
 | [0033](0033-errors-as-rfc-9457-problem-details.md) | Return errors as RFC 9457 problem details | Accepted | V1-04 |
 | [0034](0034-record-store-interface.md) | Keep records behind a RecordStore interface, in memory for now | Accepted | V1-04 |
@@ -67,3 +67,11 @@ supersedes the old one.
 | [0058](0058-use-tanstack-query-for-api-calls.md) | Use TanStack Query for calls to the API | Accepted | V1-09 |
 | [0059](0059-schema-editor-forms-and-delete-confirmation.md) | Fill in names from labels, check forms before sending, and confirm every delete | Accepted | V1-09 |
 | [0060](0060-end-to-end-tests-with-playwright-in-ci.md) | Test the UI end to end with Playwright, in the CI job | Accepted | V1-09 |
+| [0061](0061-record-forms-under-data.md) | Serve record forms under /data, apart from the schema editor | Accepted | V1-10 |
+| [0062](0062-booleans-are-checkboxes.md) | Booleans are checkboxes: never empty, and required means checked | Accepted | V1-10 |
+| [0063](0063-choice-field-type.md) | Add a choice field type, with a stored value and a label for each option | Accepted | V1-10 |
+| [0064](0064-one-input-per-field-type.md) | Render one input per field type, from a single table | Accepted | V1-10 |
+| [0065](0065-form-checks-and-required-on-edit.md) | Check forms with record rules then form rules, and decide "required on edit" in one place | Accepted | V1-10 |
+| [0066](0066-save-replaces-the-record-and-warn-on-leaving.md) | Saving replaces the whole record; warn before leaving unsaved changes | Accepted | V1-10 |
+| [0067](0067-name-the-option-types-choice-and-multi-choice.md) | Name the option field types choice and multi_choice | Accepted | V1-10 |
+| [0068](0068-multiple-choice-field-type.md) | Add a multiple-choice field type: an array of option values, never empty | Accepted | V1-10 |

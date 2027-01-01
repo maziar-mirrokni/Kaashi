@@ -25,7 +25,7 @@ with the [defaults](#labels) filled in.
     { "name": "name", "label": "Name", "type": "text", "required": true },
     { "name": "contact_email", "label": "Contact email", "type": "text" },
     { "name": "rating", "label": "Rating", "type": "number" },
-    { "name": "is_active", "label": "Active", "type": "boolean", "required": true },
+    { "name": "is_active", "label": "Active", "type": "boolean" },
     { "name": "since", "label": "Vendor since", "type": "date" }
   ]
 }
@@ -49,7 +49,8 @@ Send it to `POST /api/schemas` to create the object.
 | `name` | Yes | string | The field's name, used by the API and the database. See [Names](#names). Unique within the object. |
 | `label` | No | string | The name shown in the UI. Defaults to a label derived from `name`. |
 | `type` | Yes | string | The field type. See [Field types](#field-types). |
-| `required` | No | `true` or `false` | Whether every record must have a value. Defaults to `false`. |
+| `required` | No | `true` or `false` | Whether every record must have a value. Defaults to `false`. For a `boolean`, required means it must be `true` (checked); for a `multi_choice`, at least one option must be chosen. |
+| `options` | For `choice` and `multi_choice` only | array | The field's options, in the order shown. See [Options](#options). Not allowed on other types. |
 
 ## Field types
 
@@ -57,13 +58,46 @@ Send it to `POST /api/schemas` to create the object.
 |---|---|
 | `text` | A string. |
 | `number` | A number. |
-| `boolean` | `true` or `false`. |
+| `boolean` | `true` or `false`: a checkbox. Never empty; unchecked is `false`. |
 | `date` | A calendar date. |
+| `choice` | One of the field's [options](#options), stored as its value. |
+| `multi_choice` | Any number of the field's [options](#options), stored as a list of their values. Never empty; nothing chosen is an empty list. |
 
 The values each type accepts in a record are defined in the
 [record API](api.md#sending-a-record). Later versions add more types, such as
 `status`, `reference` and `calculated`, and type-specific options such as
 minimum and maximum values.
+
+### Options
+
+A `choice` or `multi_choice` field lists its options in `options`, at
+least one:
+
+```json
+{ "name": "approval", "type": "choice", "required": true,
+  "options": [
+    { "value": "yes", "label": "Yes" },
+    { "value": "no", "label": "No" },
+    { "value": "needs_review", "label": "Needs review" } ] }
+```
+
+| Property | Required | Type | Description |
+|---|---|---|---|
+| `value` | Yes | string | What a record stores. Follows the [name rules](#names). Unique within the field. |
+| `label` | No | string | What the UI shows. Defaults to a label derived from `value`, as for fields. |
+
+Records store the value, so a label can be renamed without changing any
+record. A yes/no question is a `choice` with two options; a `boolean` is a
+single checkbox. A `multi_choice` field takes the same options, and a record
+may choose several:
+
+```json
+{ "name": "departments", "type": "multi_choice",
+  "options": [
+    { "value": "it", "label": "IT" },
+    { "value": "finance", "label": "Finance" },
+    { "value": "sales", "label": "Sales" } ] }
+```
 
 ## Names
 
@@ -102,7 +136,7 @@ document, as the `issues` of a [validation problem](api.md#errors):
 
 ```json
 [
-  { "path": "fields[1].type", "message": "unknown field type \"txt\"; expected one of text, number, boolean, date" },
+  { "path": "fields[1].type", "message": "unknown field type \"txt\"; expected one of text, number, boolean, date, choice, multi_choice" },
   { "path": "fields[2]", "message": "unknown property \"requird\"" },
   { "path": "fields[2].name", "message": "duplicate field name \"name\" (already used by fields[0])" }
 ]

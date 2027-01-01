@@ -66,12 +66,22 @@ versions can add properties such as a total count without changing the shape.
 | `number` | A number. |
 | `boolean` | `true` or `false`. |
 | `date` | A string `YYYY-MM-DD` that is a real calendar date. `2026-02-30` is rejected. |
+| `choice` | The `value` of one of the field's [options](schema-format.md#options), such as `"needs_review"`. |
+| `multi_choice` | An array of option values, such as `["it", "finance"]`. Each value at most once. |
 
 - A required field must be present and not `null`. Required text must not be
   blank.
 - An optional field may be left out or sent as `null`; it is stored as
   `null`.
-- `PUT` replaces the whole record: an optional field left out becomes `null`.
+- A `boolean` is a checkbox and is never empty: left out or `null`, it is
+  stored and returned as `false`. A required `boolean` must be `true`.
+- A `multi_choice` is never empty either: left out or `null`, it is stored
+  and returned as `[]`. A required `multi_choice` needs at least one option.
+  Values are stored in the order of the field's options, whatever order they
+  were sent in.
+- `PUT` replaces the whole record: an optional field left out becomes `null`
+  (`false` for a `boolean`, `[]` for a `multi_choice`). A required field must have a value on every
+  save, including one that was empty in the stored record.
   `PUT` does not create records; an unknown id returns `404`.
 - Properties the schema does not define are rejected.
 - System fields in the body are ignored, so a record read from the API can be

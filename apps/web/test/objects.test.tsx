@@ -274,3 +274,147 @@ describe('object page', () => {
     expect(await screen.findByText(/No objects yet/)).toBeInTheDocument();
   });
 });
+
+describe('choice fields in the schema editor', () => {
+  it('defines a choice field with its options, filling values in from labels', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderApp('/objects/new');
+
+    await user.type(await screen.findByLabelText('Object label'), 'Review');
+    const field = screen.getByRole('group', { name: 'Field 1' });
+    await user.type(within(field).getByLabelText('Label'), 'Decision');
+    await user.selectOptions(within(field).getByLabelText('Type'), 'Choice');
+
+    const options = within(field).getByRole('group', { name: 'Options' });
+    const first = within(options).getByRole('group', { name: 'Option 1' });
+    const second = within(options).getByRole('group', { name: 'Option 2' });
+    await user.type(within(first).getByLabelText('Option label'), 'Yes');
+    await user.type(within(second).getByLabelText('Option label'), 'No');
+    await user.click(within(options).getByRole('button', { name: 'Add option' }));
+    const third = within(options).getByRole('group', { name: 'Option 3' });
+    expect(within(third).getByLabelText('Option label')).toHaveFocus();
+    await user.type(within(third).getByLabelText('Option label'), 'Needs review');
+    expect(within(third).getByLabelText('Option value')).toHaveValue('needs_review');
+
+    await user.click(screen.getByRole('button', { name: 'Create object' }));
+
+    await waitFor(() =>
+      expect(api.bodies.get('POST /api/schemas')).toEqual({
+        formatVersion: 1,
+        name: 'review',
+        label: 'Review',
+        fields: [
+          {
+            name: 'decision',
+            label: 'Decision',
+            type: 'choice',
+            required: false,
+            options: [
+              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: 'No' },
+              { value: 'needs_review', label: 'Needs review' },
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
+  it('shows option problems next to the option', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderApp('/objects/new');
+
+    await user.type(await screen.findByLabelText('Object label'), 'Review');
+    const field = screen.getByRole('group', { name: 'Field 1' });
+    await user.type(within(field).getByLabelText('Label'), 'Decision');
+    await user.selectOptions(within(field).getByLabelText('Type'), 'Choice');
+    const options = within(field).getByRole('group', { name: 'Options' });
+    for (const option of within(options).getAllByRole('group')) {
+      await user.type(within(option).getByLabelText('Option label'), 'Yes');
+    }
+    await user.click(screen.getByRole('button', { name: 'Create object' }));
+
+    const second = within(options).getByRole('group', { name: 'Option 2' });
+    expect(within(second).getByLabelText('Option value')).toHaveAccessibleDescription(
+      'Duplicate option value "yes" (already used by option 1)',
+    );
+    expect(api.calls).not.toContain('POST /api/schemas');
+  });
+
+  it('shows choice options and checkboxes on the object page, with a link to a new record', async () => {
+    fakeApi([
+      {
+        formatVersion: 1,
+        name: 'review',
+        label: 'Review',
+        fields: [
+          {
+            name: 'decision',
+            label: 'Decision',
+            type: 'choice',
+            required: true,
+            options: [
+              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: 'No' },
+            ],
+          },
+          { name: 'urgent', label: 'Urgent', type: 'boolean', required: false },
+        ],
+      },
+    ]);
+    renderApp('/objects/review');
+
+    const table = await screen.findByRole('table', { name: 'Fields' });
+    expect(within(table).getByRole('cell', { name: 'Choice: Yes, No' })).toBeVisible();
+    expect(within(table).getByRole('cell', { name: 'Checkbox' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'New record' })).toHaveAttribute(
+      'href',
+      '/data/review/new',
+    );
+  });
+});
+
+describe('multiple choice in the schema editor', () => {
+  it('defines a multiple-choice field with options', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderApp('/objects/new');
+
+    await user.type(await screen.findByLabelText('Object label'), 'Survey');
+    const field = screen.getByRole('group', { name: 'Field 1' });
+    await user.type(within(field).getByLabelText('Label'), 'Departments');
+    await user.selectOptions(within(field).getByLabelText('Type'), 'Multiple choice');
+    const options = within(field).getByRole('group', { name: 'Options' });
+    await user.type(
+      within(within(options).getByRole('group', { name: 'Option 1' })).getByLabelText(
+        'Option label',
+      ),
+      'IT',
+    );
+    await user.type(
+      within(within(options).getByRole('group', { name: 'Option 2' })).getByLabelText(
+        'Option label',
+      ),
+      'Finance',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create object' }));
+
+    await waitFor(() =>
+      expect(api.bodies.get('POST /api/schemas')).toMatchObject({
+        fields: [
+          {
+            name: 'departments',
+            type: 'multi_choice',
+            options: [
+              { value: 'it', label: 'IT' },
+              { value: 'finance', label: 'Finance' },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(await screen.findByRole('cell', { name: 'Multiple choice: IT, Finance' })).toBeVisible();
+  });
+});
